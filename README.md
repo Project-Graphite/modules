@@ -5,6 +5,7 @@ Parts that several Project Graphite apps share. Each folder is one module with i
 | Module | What it is | Used by |
 | --- | --- | --- |
 | [notifications](notifications) | The notification cards every Graphite app shows on Windows, instead of Windows' own | Beacon, Duet, Lattice, Slate |
+| [usage-limits](usage-limits) | Reads the plan limits that Claude Code, Codex and Antigravity report, in one form | Lattice, Slate |
 
 ## Add a module
 

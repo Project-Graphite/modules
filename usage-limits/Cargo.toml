@@ -1,0 +1,13 @@
+[package]
+name = "graphite-usage-limits"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Reads the plan limits that Claude Code, Codex and Antigravity report, in one form for every Project Graphite app"
+license = "MIT"
+repository = "https://github.com/Project-Graphite/modules/tree/main/usage-limits"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
