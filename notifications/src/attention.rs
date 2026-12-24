@@ -1,7 +1,6 @@
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
-use windows::UI::Notifications::{ToastNotificationManager, ToastNotificationMode};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, HPOWERNOTIFY, POWERBROADCAST_SETTING,
@@ -107,28 +106,16 @@ pub fn quiet(games: bool) -> bool {
         unsafe { SHQueryUserNotificationState() }.ok(),
         unsafe { FindWindowW(w!("screenClass"), None) }.is_ok(),
         games,
-        do_not_disturb(),
     )
 }
 
-fn held(
-    state: Option<QUERY_USER_NOTIFICATION_STATE>,
-    slide_show: bool,
-    games: bool,
-    undisturbed: bool,
-) -> bool {
+fn held(state: Option<QUERY_USER_NOTIFICATION_STATE>, slide_show: bool, games: bool) -> bool {
     match state {
         _ if slide_show => true,
         Some(QUNS_PRESENTATION_MODE) => true,
         Some(QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN) => !games,
-        _ => undisturbed,
+        _ => false,
     }
-}
-
-fn do_not_disturb() -> bool {
-    ToastNotificationManager::GetDefault()
-        .and_then(|toasts| toasts.NotificationMode())
-        .is_ok_and(|mode| mode != ToastNotificationMode::Unrestricted)
 }
 
 #[cfg(test)]
@@ -136,14 +123,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cards_wait_for_a_presentation_and_do_not_disturb_but_not_for_a_game_that_may_show_them() {
+    fn cards_wait_for_a_presentation_but_not_for_a_game_that_may_show_them() {
         let normal = QUERY_USER_NOTIFICATION_STATE::default();
-        assert!(held(Some(QUNS_PRESENTATION_MODE), false, true, false));
-        assert!(held(Some(QUNS_BUSY), true, true, false));
-        assert!(!held(Some(QUNS_BUSY), false, true, true));
-        assert!(!held(Some(QUNS_RUNNING_D3D_FULL_SCREEN), false, true, true));
-        assert!(held(Some(QUNS_BUSY), false, false, false));
-        assert!(held(Some(normal), false, true, true));
-        assert!(!held(Some(normal), false, false, false));
+        assert!(held(Some(QUNS_PRESENTATION_MODE), false, true));
+        assert!(held(Some(QUNS_BUSY), true, true));
+        assert!(!held(Some(QUNS_BUSY), false, true));
+        assert!(!held(Some(QUNS_RUNNING_D3D_FULL_SCREEN), false, true));
+        assert!(held(Some(QUNS_BUSY), false, false));
+        assert!(!held(Some(normal), false, false));
     }
 }

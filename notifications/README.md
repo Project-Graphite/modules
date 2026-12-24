@@ -10,7 +10,8 @@ The one kind of notification that every Project Graphite app shows on Windows, i
 - Stacks the cards of all apps in one place. The oldest is at the edge, and at most four show at once.
 - Keeps one place, screen and time for all apps. Dragging a card moves every app's cards, also to another screen.
 - Never moves a card while the pointer is on the stack, and ignores a click on a button that has only just appeared or moved, so a new card can't take a click meant for another.
-- Waits while the PC is locked or its screen is off, during a presentation and in Do Not Disturb. An urgent card, such as an incoming call, doesn't wait for a presentation or Do Not Disturb.
+- Waits while the PC is locked or its screen is off, and during a presentation. An urgent card, such as an incoming call, doesn't wait for a presentation.
+- Shows in Do Not Disturb, so you can leave that on to silence Windows' own notifications.
 - Follows the text size and the animation setting in Windows, and tells screen readers about each card.
 - Uses nothing while no card shows: its thread starts with the first card and ends after the last.
 
@@ -41,7 +42,7 @@ Settings that a version doesn't know are kept. No app removes the file when it i
 ## Use it from Rust
 
 ```toml
-graphite-notifications = { git = "https://github.com/Project-Graphite/modules", tag = "notifications/v0.1.0" }
+graphite-notifications = { git = "https://github.com/Project-Graphite/modules", tag = "notifications/v0.2.0" }
 ```
 
 ```rust
