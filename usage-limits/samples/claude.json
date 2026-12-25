@@ -1,0 +1,25 @@
+{
+  "cachedUsageUtilization": {
+    "fetchedAtMs": 1800000000000,
+    "utilization": {
+      "five_hour": { "utilization": 17, "utilization_precise": 16.8, "resets_at": "2027-01-15T10:30:00.500000+00:00" },
+      "seven_day": { "utilization": 24, "utilization_precise": 23.6, "resets_at": "2027-01-20T08:00:00+00:00" },
+      "seven_day_opus": null,
+      "limits": [
+        { "kind": "session", "group": "session", "percent": 17, "resets_at": "2027-01-15T10:30:00.500000+00:00", "scope": null },
+        { "kind": "weekly_all", "group": "weekly", "percent": 24, "resets_at": "2027-01-20T08:00:00+00:00", "scope": null },
+        {
+          "kind": "weekly_scoped",
+          "group": "weekly",
+          "percent": 32,
+          "resets_at": "2027-01-20T08:00:00+00:00",
+          "scope": { "model": { "id": null, "display_name": "Fable" }, "surface": null }
+        }
+      ],
+      "seven_day_breakdown": {
+        "as_of": "2027-01-15T08:00:00+00:00",
+        "rows": [{ "key": "claude_code", "display_name": "Claude Code", "percent": 100, "percent_of_limit": 24 }]
+      }
+    }
+  }
+}
