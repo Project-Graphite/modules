@@ -32,7 +32,7 @@ A reading without limits gives an empty list. A window that lacks its length or 
 ## Use it from Rust
 
 ```toml
-graphite-usage-limits = { git = "https://github.com/Project-Graphite/modules", tag = "usage-limits/v0.1.0" }
+graphite-usage-limits = { git = "https://github.com/Project-Graphite/modules" }
 ```
 
 ```rust
