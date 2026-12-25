@@ -13,7 +13,7 @@ notifications for that, and I didn't want to build the same card four times eith
 here. So does the code that reads how much of my plan each coding agent has left, because Lattice and Slate both wanted
 to know.
 
-Each folder is one module with its own README, version and releases, so an app takes only the module it needs.
+Each folder is one module with its own README and version, so an app takes only the module it needs. `notifications` also has releases to download.
 
 | Module | What it is | Used by |
 | --- | --- | --- |
