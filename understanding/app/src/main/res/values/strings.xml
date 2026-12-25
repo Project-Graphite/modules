@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Understanding</string>
+    <string name="running">Ready to understand sentences and pictures</string>
+    <string name="starting">Starting</string>
+    <string name="knows">%1$s: its commands are learned</string>
+    <string name="learns">%1$s: still learning its commands</string>
+    <string name="sees">%1$s: asks about pictures, shown %2$d</string>
+    <string name="nothing">No app has taught anything yet</string>
+    <string name="no_command">no command %1$s</string>
+    <string name="try_it">Try a sentence</string>
+    <string name="open">Answer other devices on this network</string>
+    <string name="key">Key: %1$s</string>
+</resources>
