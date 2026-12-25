@@ -1,6 +1,19 @@
-# modules
+<p align="center"><img src=".images/icon.png" width="96" alt="modules"></p>
 
-Parts that several Project Graphite apps share. Each folder is one module with its own README, version and releases, so an app takes only the module it needs.
+<h1 align="center">modules</h1>
+
+<p align="center">Parts that several Graphite apps share, so I only have to get each one right once.</p>
+
+<p align="center">
+  <img src="notifications/.images/cards.png" width="560" alt="Three notification cards from three apps: a finished recording, a permission request with Allow and Deny, and an incoming call">
+</p>
+
+Beacon, Duet, Lattice and Slate all need to get my attention now and then. I didn't want to use Windows' own
+notifications for that, and I didn't want to build the same card four times either. So they share one, and it lives
+here. So does the code that reads how much of my plan each coding agent has left, because Lattice and Slate both wanted
+to know.
+
+Each folder is one module with its own README, version and releases, so an app takes only the module it needs.
 
 | Module | What it is | Used by |
 | --- | --- | --- |
