@@ -278,7 +278,7 @@ uint32_t graphite_mods_api(void);
 - `open` returns null when the app's description is not right or the folder cannot be used.
 - `event` is valid only during the call. `heard` and `with` stay alive until `close` returned.
 - No event comes before the request `start`.
-- Events come from one thread of the host, in order. `send` puts the request in a queue and returns. It may be called from any thread and from inside `heard`. It returns 0 for what is no request and after `close` began.
+- Events come from one thread of the host, in order. An app that is slow gets only the newest `mods`, `notices`, `wants`, `lights` and `view`, but what came before an answer stays before it. `send` puts the request in a queue and returns. It may be called from any thread and from inside `heard`. It returns 0 for what is no request and after `close` began.
 - `close` ends every program, waits for them at most 5 seconds and for a running `heard`, and frees the handle. Call it once, not from inside `heard`, and only when no `send` is running on another thread any more. The C# binding takes care of that. An app that hands events to its own thread must not wait for that thread inside `heard`.
 - On Windows the program of a mod inherits every handle of the app that is marked as inheritable. The sockets of .NET Framework are, and a mod would keep their ports in use after the app closed them. Such an app takes the mark off each socket with `SetHandleInformation(socket, HANDLE_FLAG_INHERIT, 0)`.
 
