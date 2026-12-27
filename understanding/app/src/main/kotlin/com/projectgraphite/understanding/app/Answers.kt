@@ -1,5 +1,7 @@
 package com.projectgraphite.understanding.app
 
+import com.projectgraphite.understanding.Request as Asked
+import java.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -21,12 +23,16 @@ class Answers(private val mind: Mind) {
         when (path.firstOrNull()) {
             null -> if (request.method == "GET") Reply(200, Json.encodeToString(mind.state())) else none
             "commands" -> if (path.size == 2) commands(request, path[1]) else none
+            "skills" -> if (path.size == 2) skills(request, path[1]) else none
+            "wake" -> if (request.method == "POST" && path.size == 1) done(mind::wake) else none
             "questions" -> questions(request, path.drop(1))
             "look" -> if (request.method == "POST" && path.size == 1) Reply(200, Json.encodeToString(mind.look(request.asked["for"], request.body))) else none
             else -> none
         }
     } catch (wrong: IllegalArgumentException) {
         Reply(400, problem(wrong.message.orEmpty()))
+    } catch (broken: IOException) {
+        Reply(503, problem(broken.message.orEmpty()))
     }
 
     private fun commands(request: Request, name: String): Reply = when (request.method) {
@@ -34,10 +40,22 @@ class Answers(private val mind: Mind) {
         "GET" -> mind.lesson(name)?.let { Reply(200, Json.encodeToString(it)) } ?: none
         "POST" -> mind.understand(name, Json.decodeFromString<Said>(json(request).decodeToString()).text)
             ?.let { Reply(200, Json.encodeToString(it)) }
-            ?: Reply(if (mind.lesson(name) == null) 404 else 409, problem(if (mind.lesson(name) == null) "No commands of this name" else "Still learning"))
+            ?: unknown(mind.lesson(name), "No commands of this name")
         "DELETE" -> done { mind.forgetCommands(name) }
         else -> none
     }
+
+    private fun skills(request: Request, name: String): Reply = when (request.method) {
+        "PUT" -> Reply(200, Json.encodeToString(mind.teachSkills(name, json(request))))
+        "GET" -> mind.skillLesson(name)?.let { Reply(200, Json.encodeToString(it)) } ?: none
+        "POST" -> mind.understand(name, Json.decodeFromString<Asked>(json(request).decodeToString()))
+            ?.let { Reply(200, Json.encodeToString(it)) }
+            ?: unknown(mind.skillLesson(name), "No skills of this name")
+        "DELETE" -> done { mind.forgetSkills(name) }
+        else -> none
+    }
+
+    private fun unknown(lesson: Lesson?, missing: String) = if (lesson == null) Reply(404, problem(missing)) else Reply(409, problem("Still learning"))
 
     private fun questions(request: Request, path: List<String>): Reply = when {
         request.method == "PUT" && path.size == 1 -> done { mind.ask(path[0], json(request)) }

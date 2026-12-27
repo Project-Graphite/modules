@@ -7,13 +7,17 @@ import com.projectgraphite.understanding.Answer
 import com.projectgraphite.understanding.Commands
 import com.projectgraphite.understanding.KnownCommands
 import com.projectgraphite.understanding.KnownQuestions
+import com.projectgraphite.understanding.KnownSkills
 import com.projectgraphite.understanding.Meaning
 import com.projectgraphite.understanding.Picture
+import com.projectgraphite.understanding.Request as Asked
 import com.projectgraphite.understanding.Scenes
 import com.projectgraphite.understanding.Sentences
 import com.projectgraphite.understanding.Shown
+import com.projectgraphite.understanding.Skills
 import com.projectgraphite.understanding.Thing
 import com.projectgraphite.understanding.Things
+import com.projectgraphite.understanding.Understood
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -40,7 +44,12 @@ data class Lesson(val stamp: String, val ready: Boolean)
 data class QuestionsState(val stamp: String, val shown: Map<String, Map<String, Int>>)
 
 @Serializable
-data class State(val version: Long, val commands: Map<String, Lesson>, val questions: Map<String, QuestionsState>)
+data class State(
+    val version: Long,
+    val commands: Map<String, Lesson>,
+    val questions: Map<String, QuestionsState>,
+    val skills: Map<String, Lesson>,
+)
 
 @Serializable
 data class Look(val things: List<Thing>, val answers: Map<String, Answer> = emptyMap())
@@ -48,10 +57,14 @@ data class Look(val things: List<Thing>, val answers: Map<String, Answer> = empt
 class Mind(private val context: Context, private val version: Long) : AutoCloseable {
     private val commandFolder = File(context.filesDir, "commands").apply { mkdirs() }
     private val questionFolder = File(context.filesDir, "questions").apply { mkdirs() }
+    private val skillFolder = File(context.filesDir, "skills").apply { mkdirs() }
     private val sentences = Sentences(model("words.onnx"), lines("words.txt").asSequence(), THREADS)
     private val lessons = ConcurrentHashMap<String, Lesson>()
     private val commands = ConcurrentHashMap<String, KnownCommands>()
     private val questions = ConcurrentHashMap<String, KnownQuestions>()
+    private val skillLessons = ConcurrentHashMap<String, Lesson>()
+    private val skills = ConcurrentHashMap<String, KnownSkills>()
+    private val language = Language(context)
     private val teacher = Executors.newSingleThreadExecutor()
     private val eyes = Any()
     private val clock = Executors.newSingleThreadScheduledExecutor()
@@ -61,6 +74,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
 
     init {
         commandFolder.listFiles { file -> file.extension == "json" }.orEmpty().forEach { teach(it.nameWithoutExtension, it.readBytes()) }
+        skillFolder.listFiles { file -> file.extension == "json" }.orEmpty().forEach { teachSkills(it.nameWithoutExtension, it.readBytes()) }
         clock.scheduleWithFixedDelay(::rest, 1, 1, TimeUnit.MINUTES)
     }
 
@@ -74,6 +88,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
                 shown.groupBy(Shown::question).mapValues { (_, pictures) -> pictures.groupingBy(Shown::answer).eachCount() },
             )
         },
+        skillLessons.toMap(),
     )
 
     fun lesson(name: String) = lessons[name]
@@ -110,6 +125,40 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
         lessons.remove(name)
         commands.remove(name)
         commandFolder.listFiles { file -> file.nameWithoutExtension == name }.orEmpty().forEach(File::delete)
+    }
+
+    fun skillLesson(name: String) = skillLessons[name]
+
+    fun teachSkills(name: String, spec: ByteArray): Lesson {
+        val stamp = stamp(spec)
+        skillLessons[name]?.takeIf { it.stamp == stamp }?.let { return it }
+        val asked = Json.decodeFromString<Skills>(spec.decodeToString())
+        require(asked.skills.isNotEmpty()) { "There are no skills" }
+        val lesson = Lesson(stamp, false)
+        skillLessons[name] = lesson
+        File(skillFolder, "$name.json").writeBytes(spec)
+        teacher.execute {
+            val known = File(skillFolder, "$name.$version")
+            val learned = sentences.prepare(asked, if (known.exists()) DataInputStream(known.inputStream().buffered()).use(KnownSkills::load) else emptyMap())
+            if (skillLessons[name]?.stamp != stamp) return@execute
+            val part = File(skillFolder, "$name.part")
+            DataOutputStream(part.outputStream().buffered()).use(learned::save)
+            skillFolder.listFiles { file -> file.nameWithoutExtension == name && file.extension != "json" && file != part }.orEmpty().forEach(File::delete)
+            part.renameTo(known)
+            skills[name] = learned
+            skillLessons[name] = lesson.copy(ready = true)
+        }
+        return lesson
+    }
+
+    fun understand(name: String, asked: Asked): Understood? = skills[name]?.understand(asked, language)
+
+    fun wake() = language.wake()
+
+    fun forgetSkills(name: String) {
+        skillLessons.remove(name)
+        skills.remove(name)
+        skillFolder.listFiles { file -> file.nameWithoutExtension == name }.orEmpty().forEach(File::delete)
     }
 
     fun ask(name: String, spec: ByteArray) {
@@ -152,6 +201,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
         teacher.shutdownNow()
         teacher.awaitTermination(5, TimeUnit.SECONDS)
         synchronized(eyes, ::shut)
+        language.close()
         sentences.close()
     }
 
@@ -170,8 +220,9 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
         ).also { scenes = it }
     }
 
-    private fun rest() = synchronized(eyes) {
-        if (SystemClock.elapsedRealtime() - looked > REST_MS) shut()
+    private fun rest() {
+        language.rest(REST_MS)
+        synchronized(eyes) { if (SystemClock.elapsedRealtime() - looked > REST_MS) shut() }
     }
 
     private fun shut() {

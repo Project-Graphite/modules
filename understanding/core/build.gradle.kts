@@ -37,3 +37,11 @@ tasks.register<JavaExec>("measure") {
     systemProperty("models", providers.gradleProperty("models").getOrElse(models.asFile.path))
     args(listOf("commands", "sentences").mapNotNull { providers.gradleProperty(it).orNull })
 }
+
+tasks.register<JavaExec>("measureSkills") {
+    dependsOn(":fetchModels")
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.projectgraphite.understanding.MeasureSkillsKt"
+    systemProperty("models", providers.gradleProperty("models").getOrElse(models.asFile.path))
+    args(listOf("skills", "requests", "answers", "port").mapNotNull { providers.gradleProperty(it).orNull })
+}

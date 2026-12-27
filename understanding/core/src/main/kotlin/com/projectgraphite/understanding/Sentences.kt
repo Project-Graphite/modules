@@ -66,6 +66,11 @@ class Sentences(model: ByteBuffer, vocabulary: Sequence<String>, threads: Int) :
         return KnownCommands(this, chooser, finders, fixed)
     }
 
+    fun prepare(skills: Skills, known: Map<String, ByteArray> = emptyMap()): KnownSkills {
+        val examples = skills.skills.flatMap(Skill::examples).distinct()
+        return KnownSkills(this, skills.skills, examples.associateWith { known[it] ?: small(read(it).meaning) })
+    }
+
     fun load(from: DataInputStream): KnownCommands {
         val chooser = Chooser.load(from)
         val finders = List(from.readInt()) { from.readUTF() to Chooser.load(from) }.toMap()

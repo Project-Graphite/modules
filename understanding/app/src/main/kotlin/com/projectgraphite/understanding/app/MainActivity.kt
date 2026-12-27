@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.projectgraphite.understanding.Meaning
+import com.projectgraphite.understanding.Understood
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -83,16 +84,26 @@ class MainActivity : Activity() {
 
     private fun known(found: String): String {
         val state = Json.decodeFromString<State>(found)
-        val commands = state.commands.map { (name, lesson) -> getString(if (lesson.ready) R.string.knows else R.string.learns, name) }
+        val learned = (state.commands.toList() + state.skills.toList()).map { (name, lesson) -> getString(if (lesson.ready) R.string.knows else R.string.learns, name) }
         val questions = state.questions.map { (name, asked) -> getString(R.string.sees, name, asked.shown.values.sumOf { it.values.sum() }) }
-        return (commands + questions).joinToString("\n").ifEmpty { getString(R.string.nothing) }
+        return (learned + questions).joinToString("\n").ifEmpty { getString(R.string.nothing) }
     }
 
     private fun ask(sentence: String) = call("GET", "", null) { found ->
         meant.text = ""
-        found?.let { Json.decodeFromString<State>(it).commands.filterValues(Lesson::ready).keys }.orEmpty().forEach { name ->
-            call("POST", "commands/$name", buildJsonObject { put("text", JsonPrimitive(sentence)) }.toString()) { it?.let { answer -> meant.append(guessed(name, answer)) } }
-        }
+        val state = found?.let { Json.decodeFromString<State>(it) } ?: return@call
+        ask(sentence, "commands", state.commands, ::guessed)
+        ask(sentence, "skills", state.skills, ::understood)
+    }
+
+    private fun ask(sentence: String, kind: String, taught: Map<String, Lesson>, told: (String, String) -> String) = taught.filterValues(Lesson::ready).keys.forEach { name ->
+        call("POST", "$kind/$name", buildJsonObject { put("text", JsonPrimitive(sentence)) }.toString()) { it?.let { answer -> meant.append(told(name, answer)) } }
+    }
+
+    private fun understood(name: String, answer: String): String {
+        val understood = Json.decodeFromString<Understood>(answer)
+        val steps = understood.steps.map { step -> "${step.id} ${percent(understood.sure)} ${step.with.map { (value, said) -> "$value: $said" }.joinToString()}" }
+        return (listOf(name) + steps.ifEmpty { listOf(getString(if (understood.undo) R.string.take_back else R.string.no_skill)) }).joinToString("\n", postfix = "\n\n")
     }
 
     private fun guessed(name: String, answer: String): String {

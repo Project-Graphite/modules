@@ -46,13 +46,18 @@ android {
     }
 
     sourceSets["main"].assets.srcDir(rootProject.layout.projectDirectory.dir("models"))
+    sourceSets["main"].jniLibs.srcDir(rootProject.layout.projectDirectory.dir("engine"))
 
     androidResources {
-        noCompress += "onnx"
+        noCompress += listOf("onnx", "gguf")
+    }
+
+    packaging {
+        jniLibs.useLegacyPackaging = true
     }
 }
 
-tasks.named("preBuild") { dependsOn(":fetchModels") }
+tasks.named("preBuild") { dependsOn(":fetchModels", ":fetchEngine") }
 
 dependencies {
     implementation(project(":core"))

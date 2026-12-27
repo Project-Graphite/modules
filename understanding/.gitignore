@@ -2,4 +2,5 @@
 .kotlin/
 build/
 local.properties
+engine/
 models/
