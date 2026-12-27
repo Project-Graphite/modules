@@ -162,7 +162,7 @@ What is left for the app:
 1. **Draw a Mods page** from the `mods` event. It has everything, and comes again after every change.
 2. **Ask before a mod is switched on.** Show what `asks` says, and in your own words what the mod wants from `for` and `more`. Then send `turn` with the `fingerprint` the person was shown.
 3. **Say what is shown** with `shown`, each time that changes. Draw each `view` that comes.
-4. **Answer** each `do` and `read` event with `done`. Every app does `open`, which opens a link, and `notify`.
+4. **Answer** each `do` and `read` event with `done`. Every app does `open`, which opens a link, and `notify`. One with terminals of its own also names `terminal.run` in `acts`.
 5. **Say what is new** with `topic`, but only for the topics in `wants`.
 6. **Close** the host when the app closes. When the app is uninstalled, run `graphite-mods leave <app>` or send `leave`.
 

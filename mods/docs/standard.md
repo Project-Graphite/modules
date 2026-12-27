@@ -65,7 +65,7 @@ A name in `reads` and `does` covers its family: `session` allows `session.say` a
 | `id`, `name` | Needed |
 | `about`, `icon`, `width`, `height` | For the place where the person picks it |
 | `filters` | A list of `key`, `title`, `all` (the name of no choice) and `choices`, pairs of value and name. The app hides rows whose `of` says something else |
-| `page` | `true` when it wants a page of its own |
+| `page` | `true` when it wants a page of its own: a tab in an app that has tabs. Where there is room, what a line opens is beside the list |
 
 | `settings` | Meaning |
 | --- | --- |
@@ -298,7 +298,15 @@ uint32_t graphite_mods_api(void);
 | `hello` | Fields of its own for the `hello` of every mod |
 | `language` | `en` when left out |
 
-Every app has two acts without naming them: `open` (`{"link"}`, https only) and `notify` (`{"title", "text"}`). They come as `do` events like the others.
+Every app has three acts without naming them:
+
+| Act | With | What happens |
+| --- | --- | --- |
+| `open` | `link`: `https://`, or a page of a program on this PC, `http://localhost:` or `http://127.0.0.1:` and a port | The page opens in the app, or in the browser |
+| `notify` | `title`, `text` | A notification |
+| `terminal.run` | `folder`, a whole path, `run`, a list with the program and its arguments, and `title`, the name of the tab | The program runs in a terminal the person sees and can type in |
+
+They come as `do` events like the others, except `terminal.run`: it comes only to an app that names it in `acts`, because it has terminals of its own. For any other app the host opens a terminal window. The program is one from the PATH, or a path, also from `folder`. There is no shell in between. What runs goes on when the mod or the app ends, and the window closes when the program ends. On Linux the window is that of `xdg-terminal-exec` or `x-terminal-emulator`.
 
 ### Requests
 

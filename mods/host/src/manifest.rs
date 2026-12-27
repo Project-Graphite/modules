@@ -147,6 +147,15 @@ pub fn port(address: &str) -> Option<u16> {
         .ok()
 }
 
+pub fn is_here(link: &str) -> bool {
+    let start = "http://".len();
+    let end = link
+        .get(start..)
+        .and_then(|rest| rest.find(['/', '?', '#']))
+        .map_or(link.len(), |at| start + at);
+    port(&link[..end]).is_some()
+}
+
 pub fn family(name: &str) -> &str {
     let from = name.find('/').map_or(0, |at| at + 1);
     name[from..].find('.').map_or(name, |at| &name[..from + at])
@@ -631,6 +640,28 @@ mod tests {
         });
         written[field] = value;
         written
+    }
+
+    #[test]
+    fn a_page_of_this_pc_has_its_name_and_a_port() {
+        for link in [
+            "http://localhost:3099",
+            "http://localhost:3099/#service/web",
+            "http://127.0.0.1:80?a=b",
+        ] {
+            assert!(is_here(link), "{link}");
+        }
+        for link in [
+            "http://localhost/",
+            "http://localhost:80@example.com/",
+            "http://localhost:80\\@example.com/",
+            "http://localhost.example.com:80/",
+            "http://192.168.1.1:80/",
+            "https://localhost:80",
+            "file",
+        ] {
+            assert!(!is_here(link), "{link}");
+        }
     }
 
     #[test]

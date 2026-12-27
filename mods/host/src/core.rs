@@ -4,7 +4,7 @@ use crate::api::{
 use crate::folder::Hashed;
 use crate::limits::{Limits, time};
 use crate::manifest::{Manifest, covers, family};
-use crate::one::{After, At, One, PERSONAL, Run, offered};
+use crate::one::{After, At, COMMON, One, PERSONAL, Run, offered};
 use crate::program::{Tell, What};
 use crate::queue::{Inbox, Outbox};
 use crate::sent::Sent;
@@ -466,11 +466,24 @@ impl Core {
         Some((id, one, own))
     }
 
+    pub fn common(&self) -> Vec<Offered> {
+        COMMON
+            .into_iter()
+            .filter(|(id, _)| !offered(&self.app.acts, id))
+            .map(|(id, about)| Offered {
+                id: id.to_owned(),
+                about: about.to_owned(),
+            })
+            .collect()
+    }
+
+    pub fn acts(&self) -> Vec<Offered> {
+        [self.app.acts.clone(), self.common()].concat()
+    }
+
     fn does_app_offer(&self, need: &str) -> bool {
-        let common = crate::one::COMMON.contains(&need);
         need == "*"
-            || common
-            || [&self.app.topics, &self.app.acts]
+            || [&self.app.topics, &self.acts()]
                 .into_iter()
                 .any(|list| offered(list, need) || list.iter().any(|one| family(&one.id) == need))
     }
@@ -644,7 +657,7 @@ impl Core {
             ),
             does: phrases(
                 &manifest.does,
-                &self.app.acts,
+                &self.acts(),
                 |other| &other.acts,
                 ["Uses", " to"],
             ),

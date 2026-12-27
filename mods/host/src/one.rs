@@ -3,6 +3,7 @@ use crate::limits::Limits;
 use crate::manifest::{Ask, Manifest, covers};
 use crate::print::Seen;
 use crate::program::{Out, Views};
+use crate::terminal::RUN;
 use crate::tree::Tree;
 use crate::web::{Local, Silent};
 use serde_json::{Value, json};
@@ -12,7 +13,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 pub const PERSONAL: &str = "personal";
-pub const COMMON: [&str; 2] = ["open", "notify"];
+pub const COMMON: [(&str, &str); 3] = [
+    ("open", ""),
+    ("notify", ""),
+    (RUN, "run commands in a terminal"),
+];
 
 pub type At = (Instant, u64);
 
