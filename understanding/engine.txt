@@ -1,0 +1,1 @@
+llama.tar.gz b970f04197be9687a4716e3a3e598119de6ce70eea720a2e8336c553b86e7f3c https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-android-arm64.tar.gz

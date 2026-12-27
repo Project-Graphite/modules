@@ -19,6 +19,7 @@ Each folder is one module with its own README and version, so an app takes only 
 | --- | --- | --- |
 | [notifications](notifications) | The notification cards every Graphite app shows on Windows, instead of Windows' own | Beacon, Duet, Lattice, Slate |
 | [usage-limits](usage-limits) | Reads the plan limits that Claude Code, Codex and Antigravity report, in one form | Lattice, Slate |
+| [understanding](understanding) | An Android app that tells other programs what a sentence or a picture means, without a server | Slate |
 
 ## Add a module
 
