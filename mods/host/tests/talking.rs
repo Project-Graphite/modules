@@ -470,6 +470,64 @@ fn topics_and_acts_of_the_app_need_a_right() {
 }
 
 #[test]
+fn a_page_of_this_pc_opens_and_a_command_runs_where_the_app_has_terminals() {
+    let place = Place::new("terminal");
+    place.personal("dice", with("does", json!(["open", "terminal.run"])));
+    let mut about = app("desk");
+    about["acts"] = json!([{"id": "terminal.run", "about": "run commands in a tab"}]);
+    let mut desk = Desk::open(&place, about);
+    assert_eq!(
+        desk.ready("dice")["asks"]["does"],
+        json!(["open", "run commands in a tab"])
+    );
+    let act = |id: u32, act: Value| json!({"t": "do", "id": id, "do": act});
+    let run = |folder: &str| json!({"act": "terminal.run", "title": "Logs", "folder": folder, "run": ["git", "log"]});
+    let here = place.0.to_string_lossy().into_owned();
+    desk.press(
+        "dice",
+        json!({"out": [
+            act(1, json!({"act": "open", "link": "http://localhost:3099/#logs"})),
+            act(2, run(&here)),
+            act(3, run("nowhere")),
+        ]}),
+    )
+    .unwrap();
+    assert_eq!(
+        desk.wait("open", |event| event["act"] == "open")["link"],
+        "http://localhost:3099/#logs"
+    );
+    let asked = desk.wait("run", |event| event["act"] == "terminal.run");
+    assert_eq!(
+        (&asked["title"], &asked["folder"], &asked["run"]),
+        (&json!("Logs"), &json!(here), &json!(["git", "log"]))
+    );
+    assert_eq!(
+        desk.heard("dice", "answer"),
+        json!({"t": "answer", "id": 3, "error": "There is no folder nowhere"})
+    );
+}
+
+#[test]
+fn a_command_runs_in_a_window_of_its_own_where_the_app_has_no_terminals() {
+    let place = Place::new("window");
+    place.personal("dice", with("does", json!(["terminal.run"])));
+    let mut desk = Desk::open(&place, app("desk"));
+    assert_eq!(
+        desk.ready("dice")["asks"]["does"],
+        json!(["run commands in a terminal"])
+    );
+    assert_eq!(desk.heard("dice", "hello")["acts"], json!(["terminal.run"]));
+    let run = json!({"act": "terminal.run", "folder": place.0, "run": ["no-such-program"]});
+    desk.press("dice", json!({"out": [{"t": "do", "id": 1, "do": run}]}))
+        .unwrap();
+    assert_eq!(
+        desk.heard("dice", "answer"),
+        json!({"t": "answer", "id": 1, "error": "There is no program no-such-program"})
+    );
+    desk.quiet(100, |event| event["e"] == "do");
+}
+
+#[test]
 fn a_mod_uses_the_topic_and_the_act_of_another_one() {
     let place = Place::new("between");
     let mut agents = with("name", json!("Agents"));

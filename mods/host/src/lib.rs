@@ -16,6 +16,7 @@ mod sent;
 mod shelf;
 mod store;
 mod talk;
+mod terminal;
 mod tree;
 mod watch;
 mod web;

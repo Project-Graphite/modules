@@ -2,10 +2,11 @@ use crate::api::{API, Event, Fields, Json, OpenView, Place, What as Act, json};
 use crate::core::{Core, Message, Timer};
 use crate::folder::not_there;
 use crate::limits::time;
-use crate::manifest::covers;
-use crate::one::{At, COMMON, Drawn, Live, One, Run, Shown, both, offered};
+use crate::manifest::{covers, is_here};
+use crate::one::{At, Drawn, Live, One, Run, Shown, both, offered};
 use crate::program::{self, Began, End, Said, Spec, What};
 use crate::sent::{Sent, unsure};
+use crate::terminal::{Job, RUN};
 use crate::web::Silent;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -187,6 +188,8 @@ impl Core {
     fn hello(&self, id: &str, one: &One) -> Option<Value> {
         let manifest = one.manifest.as_ref().ok()?;
         let mut hello = self.app.hello.clone();
+        let mut acts = both(&self.app.acts, &manifest.does);
+        acts.extend(both(&self.common(), &manifest.does));
         let own = json!({
             "t": "hello",
             "api": API,
@@ -194,12 +197,7 @@ impl Core {
             "folder": self.store.data(&one.place.source, id),
             "settings": one.settings(),
             "topics": both(&self.app.topics, &manifest.reads),
-            "acts": both(&self.app.acts, &manifest.does)
-                .into_iter()
-                .chain(COMMON.into_iter().filter(|act| {
-                    covers(&manifest.does, act) && !self.app.acts.iter().any(|one| one.id == *act)
-                }).map(str::to_owned))
-                .collect::<Vec<_>>(),
+            "acts": acts,
             "shows": self.app.shows,
             "language": self.app.language,
             "limits": {"view": self.limits.view},
@@ -1034,12 +1032,22 @@ impl Core {
             && !act
                 .get("link")
                 .and_then(Value::as_str)
-                .is_some_and(|link| link.starts_with("https://"))
+                .is_some_and(|link| link.starts_with("https://") || is_here(link))
         {
-            return Err("link has to start with https://".to_owned());
+            return Err(
+                "link has to start with https://, or with http://localhost: and a port".to_owned(),
+            );
         }
-        if !COMMON.contains(&name.as_str()) && !offered(&self.app.acts, &name) {
+        if !offered(&self.acts(), &name) {
             return Err(format!("{} cannot do {name}", self.app.name));
+        }
+        if name == RUN {
+            let job = Job::read(&act)?;
+            if !offered(&self.app.acts, RUN) {
+                job.open()?;
+                self.answer_mod(id, number, asked, &Ok(json(&())));
+                return Ok(());
+            }
         }
         if let Some(event) = self.pend(id, number, asked.clone(), None) {
             self.outbox.tell(Event::Do {
