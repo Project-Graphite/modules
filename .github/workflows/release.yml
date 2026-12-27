@@ -29,3 +29,25 @@ jobs:
         "path": "notifications/target/release/graphite_notifications.dll"
         }
         ]
+
+  mods:
+    if: startsWith(github.ref_name, 'mods/')
+    needs: quality
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: Project-Graphite/actions/.github/workflows/reusable-release.yml@main
+    with:
+      artifacts: >-
+        [
+        {
+        "name": "windows",
+        "runs-on": "windows-2025",
+        "build": "rustup toolchain install 1.100 --profile minimal\n
+        rustup default 1.100\n
+        cd mods\n
+        cargo build --release --locked",
+        "path": "mods/target/release/graphite_mods.dll\nmods/target/release/graphite-mods.exe"
+        }
+        ]

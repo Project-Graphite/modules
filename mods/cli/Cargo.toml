@@ -1,0 +1,17 @@
+[package]
+name = "graphite-mods-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Checks, packs and tries mods, and takes an app out of the shared mods folder"
+
+[[bin]]
+name = "graphite-mods"
+path = "src/main.rs"
+
+[dependencies]
+graphite-mods.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,26 @@
+{
+  "claude": {
+    "name": "Claude Code",
+    "file": "claude.exe",
+    "first": [".local\\bin"],
+    "start": ["--", "{text}"],
+    "resume": ["--resume", "{session}", "--", "{text}"],
+    "account": "CLAUDE_CONFIG_DIR",
+    "home": ".claude",
+    "records": "projects",
+    "reached_by_beacon": true
+  },
+  "codex": {
+    "file": "codex.exe",
+    "first": [".codex\\bin"],
+    "last": [".vscode\\extensions\\openai.chatgpt-*\\bin\\windows-x86_64"],
+    "start": ["--", "{text}"],
+    "resume": ["resume", "{session}", "--", "{text}"],
+    "account": "CODEX_HOME",
+    "home": ".codex",
+    "records": "sessions"
+  },
+  "copilot": {
+    "name": "GitHub Copilot"
+  }
+}

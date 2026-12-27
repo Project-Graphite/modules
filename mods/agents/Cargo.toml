@@ -1,0 +1,36 @@
+[package]
+name = "graphite-agents"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Coding agents on this PC, for any app that takes mods"
+license = "MIT"
+repository = "https://github.com/Project-Graphite/modules/tree/main/mods/agents"
+publish = false
+
+[dependencies]
+graphite-mod-kit = { path = "../kit" }
+serde_json = "1"
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+] }
+
+[dev-dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_System_JobObjects"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]
