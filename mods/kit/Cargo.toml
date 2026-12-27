@@ -1,0 +1,12 @@
+[package]
+name = "graphite-mod-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "What a mod written in Rust needs to talk to the app it is plugged into"
+
+[dependencies]
+serde_json.workspace = true

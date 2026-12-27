@@ -1,0 +1,16 @@
+{
+  "name": "Desk lamp",
+  "about": "Switches a lamp that a small app on this PC looks after",
+  "version": "1.0.0",
+  "author": "Project Graphite",
+  "homepage": "https://github.com/Project-Graphite/modules/tree/main/mods/examples/lamp",
+  "icon": "bulb",
+  "platforms": ["windows", "linux"],
+  "address": "http://localhost:5055",
+  "state": "state",
+  "press": "press",
+  "keys": [
+    { "id": "lamp", "title": "Lamp", "icon": "bulb", "on": "Lamp", "say": "lamp" },
+    { "id": "night", "title": "Night light", "title_on": "Bright light", "icon": "sun", "on": "Night" }
+  ]
+}
