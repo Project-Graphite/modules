@@ -81,14 +81,14 @@ dependencies = [
 
 [[package]]
 name = "graphite-mod-kit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "graphite-mods"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "libc",
@@ -103,7 +103,7 @@ dependencies = [
 
 [[package]]
 name = "graphite-mods-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "graphite-mods",
  "serde_json",
