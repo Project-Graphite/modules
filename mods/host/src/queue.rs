@@ -162,7 +162,16 @@ impl Outbox {
             };
             told.events.push_back(Event::Log { text });
         } else {
-            told.events.retain(|old| !replaces(&event, old));
+            let answered = told
+                .events
+                .iter()
+                .rposition(|old| matches!(old, Event::Answer { .. }))
+                .map_or(0, |at| at + 1);
+            if let Some(at) =
+                (answered..told.events.len()).find(|&at| replaces(&event, &told.events[at]))
+            {
+                told.events.remove(at);
+            }
             told.events.push_back(event);
         }
         self.filled.notify_one();
@@ -196,6 +205,7 @@ impl Outbox {
 mod tests {
     use super::*;
     use crate::api::{Place, json};
+    use serde_json::json as value;
     use std::sync::Arc;
     use std::thread;
     use std::time::Duration;
@@ -262,6 +272,39 @@ mod tests {
                 r#"{"e":"view","mod":"dice","widget":"a","view":2}"#,
                 r#"{"e":"log","text":"0"}"#,
                 r#"{"e":"log","text":"last (4 lines before this one were left out)"}"#,
+            ]
+        );
+    }
+
+    #[test]
+    fn what_was_told_before_an_answer_stays_before_it() {
+        let outbox = Outbox::new(3);
+        let wants = |topic: &str| Event::Wants {
+            topics: [(topic.to_owned(), 1)].into(),
+        };
+        outbox.tell(wants("a"));
+        outbox.tell(wants("b"));
+        outbox.tell(Event::Answer {
+            id: value!(1),
+            answer: Ok(json(&())),
+        });
+        outbox.tell(wants("c"));
+        outbox.tell(wants("d"));
+        let last = serde_json::to_string(&wants("d")).unwrap();
+        let heard = Mutex::new(Vec::new());
+        outbox.run(|event| {
+            let mut heard = locked(&heard);
+            heard.push(serde_json::to_string(&event).unwrap());
+            if heard.last() == Some(&last) {
+                outbox.end();
+            }
+        });
+        assert_eq!(
+            *locked(&heard),
+            [
+                r#"{"e":"wants","topics":{"b":1}}"#,
+                r#"{"e":"answer","id":1,"value":null}"#,
+                r#"{"e":"wants","topics":{"d":1}}"#,
             ]
         );
     }
