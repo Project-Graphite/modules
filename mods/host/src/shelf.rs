@@ -536,6 +536,7 @@ impl Core {
                         "wanted": true,
                         "name": one.name,
                         "carried": one.carried,
+                        "settings": one.settings,
                         "personal": one.personal,
                     })
                 });
@@ -548,9 +549,19 @@ impl Core {
 
     fn settle_had(&mut self, id: &str, agreed: Option<String>) {
         let key = self.key_of(id);
+        if let (Some(_), Some(Value::Object(settings)), Some(one)) =
+            (&agreed, self.had[id].get("settings"), self.mods.get(id))
+        {
+            let mut settings = settings.clone();
+            settings.retain(|key, _| !one.values.contains_key(key));
+            if let Err(why) = self.change_settings(id, &settings) {
+                self.log(why);
+            }
+        }
         let written = self.write_app(|fields| {
             if let Some(Value::Object(had)) = within(fields, "had").get_mut(id) {
                 had.remove("wanted");
+                had.remove("settings");
             }
             if let Some(agreed) = agreed {
                 *within(within(fields, "mods"), &key) = [

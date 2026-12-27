@@ -402,10 +402,11 @@ Only one got mod can have an id. Getting it from another source is refused witho
 
 ## When something built in becomes a mod
 
-The app names in `had` what the person had on: `[{"mod": "dice", "name": "Dice", "carried": {…}}]`. The host
+The app names in `had` what the person had on: `[{"mod": "dice", "name": "Dice", "settings": {…}, "carried": {…}}]`. The host
 
 - writes it down and names it in `taken`, in every `mods` event. The app then forgets its old setting,
 - gets the mod from the first catalogue of the app and switches it on without a question,
+- fills in `settings` before that, except what the mod already has. Until then they are kept as plain text, so never put a secret in them,
 - lists it until then with the state `starting` and the words "Dice is now a mod. Getting it",
 - gives it `carried` in `hello` until it has answered or shown something. The person's own mod with that id gets it too, once the person has switched it on.
 

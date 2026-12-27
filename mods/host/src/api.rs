@@ -40,6 +40,7 @@ pub struct Had {
     pub mod_id: String,
     pub name: String,
     pub carried: Value,
+    pub settings: Fields,
     pub personal: bool,
 }
 

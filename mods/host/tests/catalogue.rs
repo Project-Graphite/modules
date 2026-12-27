@@ -475,6 +475,7 @@ fn what_was_built_in_comes_as_a_mod_once_and_keeps_what_it_knew() {
     eventually("it tries again", || {
         shop.server.count("/catalogue.json") > 2
     });
+    shop.add("dice", "1.0.0", dice());
     let entries = shop.entries.clone();
     shop.server.put("/catalogue.json", move |_, _, _| {
         (
@@ -485,9 +486,6 @@ fn what_was_built_in_comes_as_a_mod_once_and_keeps_what_it_knew() {
                 .into(),
         )
     });
-    let mut manifest = dice();
-    manifest["arguments"] = json!(["quiet"]);
-    shop.add("dice", "1.0.0", dice());
     desk.state("dice", "ready");
     assert_eq!(desk.heard("dice", "hello")["carried"], json!({"sides": 6}));
     assert_eq!(desk.press("dice", json!({"say": 1})), Ok(json!(1)));
@@ -503,6 +501,36 @@ fn what_was_built_in_comes_as_a_mod_once_and_keeps_what_it_knew() {
     desk.quiet(300, |event| event["line"]["t"] == "hello");
     assert!(desk.one("dice").is_null());
     assert_eq!(desk.mods["taken"], json!(["dice"]));
+}
+
+#[test]
+fn what_was_built_in_brings_its_settings_and_replaces_none() {
+    let place = Place::new("had-settings");
+    let shop = Shop::new();
+    let mut manifest = dice();
+    manifest["settings"] = json!([
+        {"key": "loud", "title": "Loud", "ask": "switch"},
+        {"key": "sides", "title": "Sides"}
+    ]);
+    shop.add("dice", "1.0.0", manifest);
+    let had = |loud: bool, sides: &str| json!([{"mod": "dice", "settings": {"loud": loud, "sides": sides}}]);
+    let mut about = shop.app("desk");
+    about["had"] = had(true, "6");
+    let mut desk = Desk::open(&place, about);
+    desk.state("dice", "ready");
+    assert_eq!(
+        desk.heard("dice", "hello")["settings"],
+        json!({"loud": true, "sides": "6"})
+    );
+    desk.ok(json!({"do": "settings", "mod": "dice", "values": {"sides": null}}));
+    desk.close();
+    let mut about = shop.app("shelf");
+    about["had"] = had(false, "8");
+    let mut shelf = Desk::open(&place, about);
+    shelf.state("dice", "ready");
+    let settings = &shelf.heard("dice", "hello")["settings"];
+    assert_eq!(settings["loud"], true);
+    assert_eq!(settings["sides"], "8");
 }
 
 #[test]
