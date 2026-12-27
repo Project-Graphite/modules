@@ -1,4 +1,32 @@
 {
   "format": 1,
-  "mods": []
+  "mods": [
+    {
+      "id": "agents",
+      "name": "Agents",
+      "about": "Your coding agents: what they ask, what they do and what they said",
+      "icon": "sparkle",
+      "version": "1.0.0",
+      "author": "Project Graphite",
+      "homepage": "https://github.com/Project-Graphite/modules/tree/main/mods/agents",
+      "platforms": [
+        "windows"
+      ],
+      "address": "https://github.com/Project-Graphite/modules/releases/download/agents/v1.0.0/agents.zip",
+      "sha256": "6887105d9c72b287dd359b5074745b5debeb789a87e9b5fe32804310577a6540",
+      "size": 368279,
+      "asks": {
+        "runs": true,
+        "reads": [],
+        "does": [],
+        "secrets": []
+      },
+      "needs": [],
+      "shows": [
+        "widgets",
+        "pages",
+        "notices"
+      ]
+    }
+  ]
 }

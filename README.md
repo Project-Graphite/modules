@@ -13,13 +13,13 @@ notifications for that, and I didn't want to build the same card four times eith
 here. So does the code that reads how much of my plan each coding agent has left, because Lattice and Slate both wanted
 to know.
 
-Each folder is one module with its own README and version, so an app takes only the module it needs. `notifications` also has releases to download.
+Each folder is one module with its own README and version, so an app takes only the module it needs. `notifications` and `mods` also have releases to download.
 
 | Module | What it is | Used by |
 | --- | --- | --- |
 | [notifications](notifications) | The notification cards every Graphite app shows on Windows, instead of Windows' own | Beacon, Duet, Lattice, Slate |
 | [usage-limits](usage-limits) | Reads the plan limits that Claude Code, Codex and Antigravity report, in one form | Lattice, Slate |
-| [mods](mods) | One way for every Graphite app to take mods: the library that runs them, a kit to write them and the list to get them from | Lattice |
+| [mods](mods) | One way for every Graphite app to take mods: the library that runs them, a kit to write them and the list to get them from | Duet, Lattice |
 | [understanding](understanding) | An Android app that tells other programs what a sentence or a picture means, without a server | Slate |
 
 ## Add a module

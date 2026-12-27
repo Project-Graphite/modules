@@ -10,14 +10,14 @@ One way for every Graphite app to take mods. A mod is a small folder that adds s
 | [cli](cli) | `graphite-mods`, the command that checks, tries and packs a mod |
 | [examples](examples) | Two mods to start from |
 | [agents](agents) | A mod that shows the coding agents on your PC |
-| [catalogue.json](catalogue.json) | The list of mods that apps offer. It is still empty |
+| [catalogue.json](catalogue.json) | The list of mods that apps offer |
 | [docs/standard.md](docs/standard.md) | Every field, message, request and limit |
 
 A mod that runs a program has all the rights of your account. Add one only if you trust who made it. No mod is on before you switch it on, in each app apart.
 
 ## Write a mod
 
-You need `graphite-mods` to try it. Build it here with `cargo build --release`. It is then in `target\release`.
+You need `graphite-mods` to try it. It is in the [releases](https://github.com/Project-Graphite/modules/releases) of `mods`, as `graphite-mods.exe`. You can also build it here with `cargo build --release`, and it is then in `target\release`.
 
 Make a folder with a short name in small letters. The name is the id of your mod. Put a `mod.json` in it:
 
@@ -146,7 +146,7 @@ let host = Host::open(app, move |event| {
 host.send(Request::Start);
 ```
 
-In C#, add [GraphiteMods.cs](bindings/GraphiteMods.cs) to the project and put `graphite_mods.dll` beside the program. Requests and events are JSON:
+In C#, add [GraphiteMods.cs](bindings/GraphiteMods.cs) to the project and put `graphite_mods.dll`, from the [releases](https://github.com/Project-Graphite/modules/releases) of `mods`, beside the program. Requests and events are JSON:
 
 ```csharp
 var mods = new Graphite.Mods(
