@@ -13,6 +13,7 @@ use crate::watch::{Changes, Watch};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::thread;
 
@@ -720,7 +721,7 @@ pub fn any_on(root: &Path, app: &str) -> bool {
     })
 }
 
-fn on_in(store: &Store, app: &str, key: &str) -> std::io::Result<Vec<String>> {
+fn on_in(store: &Store, app: &str, key: &str) -> io::Result<Vec<String>> {
     Ok(store
         .apps()?
         .into_iter()
@@ -741,14 +742,14 @@ impl Core {
     }
 }
 
-fn gone(done: std::io::Result<()>) -> std::io::Result<()> {
+fn gone(done: io::Result<()>) -> io::Result<()> {
     match done {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         done => done,
     }
 }
 
-fn drop_got(store: &Store, limits: &Limits, app: &str, id: &str) -> std::io::Result<Vec<String>> {
+fn drop_got(store: &Store, limits: &Limits, app: &str, id: &str) -> io::Result<Vec<String>> {
     {
         let _lock = store.lock()?;
         let pointer = store::read(&store.pointer(id))?;
@@ -760,7 +761,13 @@ fn drop_got(store: &Store, limits: &Limits, app: &str, id: &str) -> std::io::Res
     }
     let folder = store.got(id);
     if folder.is_dir() {
-        store::insist(limits, || store.tidy_got(id, &folder))?;
+        let done = store::insist(limits, || match store.tidy_got(id, &folder)? {
+            true => Ok(()),
+            false => Err(ErrorKind::ResourceBusy.into()),
+        });
+        if !matches!(&done, Err(error) if error.kind() == ErrorKind::ResourceBusy) {
+            done?;
+        }
     }
     Ok(Vec::new())
 }
@@ -773,7 +780,7 @@ fn away(
     is_got: bool,
     data: bool,
     secrets: &[String],
-) -> std::io::Result<Vec<String>> {
+) -> io::Result<Vec<String>> {
     let on_in = if is_got {
         drop_got(store, limits, app, id)?
     } else {
@@ -789,7 +796,7 @@ fn away(
     Ok(on_in)
 }
 
-fn forget(store: &Store, limits: &Limits, app: &str) -> std::io::Result<()> {
+fn forget(store: &Store, limits: &Limits, app: &str) -> io::Result<()> {
     gone(fs::remove_file(store.app(app)))?;
     gone(fs::remove_file(store.sent(app)))?;
     for (id, _) in folders(&store.root.join(GOT)) {

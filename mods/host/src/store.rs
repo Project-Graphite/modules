@@ -50,7 +50,10 @@ pub fn insist<T>(limits: &Limits, does: impl Fn() -> io::Result<T>) -> io::Resul
     loop {
         match does() {
             Err(error)
-                if error.kind() == io::ErrorKind::PermissionDenied && Instant::now() < until =>
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::PermissionDenied | io::ErrorKind::ResourceBusy
+                ) && Instant::now() < until =>
             {
                 thread::sleep(time(limits.settle));
             }
@@ -105,7 +108,8 @@ pub fn open(file: &Path) -> io::Result<File> {
         .open(file)
 }
 
-pub fn sweep(folder: &Path, stays: Option<&Path>) -> io::Result<()> {
+pub fn sweep(folder: &Path, stays: Option<&Path>) -> io::Result<bool> {
+    let mut is_tidy = true;
     for entry in fs::read_dir(folder)? {
         let path = entry?.path();
         if !path.is_dir() || Some(&*path) == stays {
@@ -115,12 +119,14 @@ pub fn sweep(folder: &Path, stays: Option<&Path>) -> io::Result<()> {
         if lock.try_lock().is_ok() {
             fs::remove_dir_all(&path)?;
             fs::remove_file(beside(&path))?;
+        } else {
+            is_tidy = false;
         }
     }
     if stays.is_none() && fs::read_dir(folder)?.next().is_none() {
         fs::remove_dir(folder)?;
     }
-    Ok(())
+    Ok(is_tidy)
 }
 
 pub struct Part {
@@ -254,7 +260,7 @@ impl Store {
         Ok(())
     }
 
-    pub fn tidy_got(&self, id: &str, folder: &Path) -> io::Result<()> {
+    pub fn tidy_got(&self, id: &str, folder: &Path) -> io::Result<bool> {
         let _lock = self.lock()?;
         let stays = read(&self.pointer(id))?
             .get("folder")

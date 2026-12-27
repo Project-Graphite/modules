@@ -395,6 +395,27 @@ fn an_error_while_switching_off_keeps_the_mod_until_it_is_removed_twice() {
 }
 
 #[test]
+fn a_got_mod_goes_as_soon_as_nothing_holds_it() {
+    let place = Place::new("held");
+    let shop = Shop::new();
+    shop.add("dice", "1.0.0", dice());
+    let mut desk = Desk::open(&place, shop.app("desk"));
+    desk.ok(json!({"do": "look", "fresh": true}));
+    desk.ok(json!({"do": "get", "mod": "dice", "source": "shop"}));
+    let lock = fs::File::options()
+        .write(true)
+        .open(place.root().join(".got/dice/1.0.0.lock"))
+        .unwrap();
+    lock.lock_shared().unwrap();
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(300));
+        drop(lock);
+    });
+    desk.ok(json!({"do": "remove", "mod": "dice"}));
+    assert!(!place.has(".got/dice"));
+}
+
+#[test]
 fn a_got_mod_goes_when_the_last_app_lets_it_go() {
     let place = Place::new("last");
     let shop = Shop::new();
@@ -413,7 +434,8 @@ fn a_got_mod_goes_when_the_last_app_lets_it_go() {
     assert!(place.has(".data/shop/dice"));
     assert_eq!(phone.press("dice", json!({"say": 1})), Ok(json!(1)));
     phone.ok(json!({"do": "leave"}));
-    assert!(!place.has(".got/dice") && !place.has(".apps/phone.json"));
+    assert!(!place.has(".got/dice"));
+    assert!(!place.has(".apps/phone.json"));
     phone.wait("off", |event| event["line"]["what"] == "off");
     desk.until("no mod", |desk| desk.one("dice").is_null());
 }
