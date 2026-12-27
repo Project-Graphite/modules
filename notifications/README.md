@@ -2,24 +2,24 @@
 
 # graphite-notifications
 
-The one kind of notification that every Project Graphite app shows on Windows, instead of Windows' own notifications. Lattice, Beacon, Duet and Slate use it, so a message looks and works the same whichever app sends it.
+Lattice, Beacon, Duet and Slate share the same notification cards on Windows. Messages look and work the same across all four apps.
 
 ## What it does
 
 - Shows a small card over other windows with the app's name, a title, text, a sign or picture, buttons and a reply field with ready answers.
 - Stacks the cards of all apps in one place. The oldest is at the edge, and at most four show at once.
-- Keeps one place, screen and time for all apps. Dragging a card moves every app's cards, also to another screen.
+- Shares the position, screen and display duration across apps. Drag a card to move all notifications, even to another screen.
 - Never moves a card while the pointer is on the stack, and ignores a click on a button that has only just appeared or moved, so a new card can't take a click meant for another.
 - Waits while the PC is locked or its screen is off, and during a presentation. An urgent card, such as an incoming call, doesn't wait for a presentation.
 - Shows in Do Not Disturb, so you can leave that on to silence Windows' own notifications.
 - Follows the text size and the animation setting in Windows, and tells screen readers about each card.
-- Uses nothing while no card shows: its thread starts with the first card and ends after the last.
+- Starts the notification thread with the first card and stops it after the last card closes.
 
 ## How long a card stays
 
 | Card | Stays |
 | --- | --- |
-| A short result with nothing to press | As long as the settings say, 4 seconds at first |
+| A notification without actions | Configurable, 4 seconds by default |
 | One that opens something or has buttons | At least 6 seconds, and longer the more text it has |
 | One that `lasts`, such as a permission request | Until it is answered, closed or taken back by the app |
 
@@ -29,7 +29,7 @@ The pointer on a card keeps it open.
 
 All apps read and write `%LOCALAPPDATA%\Graphite\notifications.json`, and a change works at once in every app that is running.
 
-| Name | Meaning | At first |
+| Name | Meaning | Default |
 | --- | --- | --- |
 | `place` | `top-start`, `top`, `top-end`, `bottom-start`, `bottom` or `bottom-end` | `bottom-end` |
 | `across`, `down` | Distance from that edge | `16`, `16` |
@@ -84,7 +84,9 @@ Each [release](https://github.com/Project-Graphite/modules/releases) has `graphi
 
 ## How apps share the stack
 
-Each card is a top-level window of the class `GraphiteNotification`. Its window properties `GraphiteSince`, `GraphiteTall`, `GraphiteLift`, `GraphiteScreen` and `GraphiteLasts` say when it came, how high it is, how far it is from the edge, which screen it is on and whether it waits for an answer. Every app reads the others' and places only its own, so no app depends on another. Changing the class or these properties breaks the shared stack with older versions.
+Each card is a top-level `GraphiteNotification` window. Its properties record arrival time (`GraphiteSince`), height (`GraphiteTall`), edge offset (`GraphiteLift`), screen (`GraphiteScreen`) and whether it waits for a response (`GraphiteLasts`).
+
+Each app reads the other cards' properties and positions its own cards. Changing the class or properties breaks stacking with older versions.
 
 ## Develop
 

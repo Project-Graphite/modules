@@ -2,25 +2,22 @@
 
 <h1 align="center">modules</h1>
 
-<p align="center">Parts that several Graphite apps share, so I only have to get each one right once.</p>
+<p align="center">Shared libraries and tools for Project Graphite apps.</p>
 
 <p align="center">
   <img src="notifications/.images/cards.png" width="560" alt="Three notification cards from three apps: a finished recording, a permission request with Allow and Deny, and an incoming call">
 </p>
 
-Beacon, Duet, Lattice and Slate all need to get my attention now and then. I didn't want to use Windows' own
-notifications for that, and I didn't want to build the same card four times either. So they share one, and it lives
-here. So does the code that reads how much of my plan each coding agent has left, because Lattice and Slate both wanted
-to know.
+Beacon, Duet, Lattice and Slate share the same Windows notification cards. Lattice and Slate also use the same code to display coding agents' plan usage.
 
 Each folder is one module with its own README and version, so an app takes only the module it needs. `notifications` and `mods` also have releases to download.
 
 | Module | What it is | Used by |
 | --- | --- | --- |
-| [notifications](notifications) | The notification cards every Graphite app shows on Windows, instead of Windows' own | Beacon, Duet, Lattice, Slate |
-| [usage-limits](usage-limits) | Reads the plan limits that Claude Code, Codex and Antigravity report, in one form | Lattice, Slate |
-| [mods](mods) | One way for every Graphite app to take mods: the library that runs them, a kit to write them and the list to get them from | Duet, Lattice |
-| [understanding](understanding) | An Android app that tells other programs what a sentence or a picture means, without a server | Slate |
+| [notifications](notifications) | Custom Windows overlay notification cards shared by Graphite apps | Beacon, Duet, Lattice, Slate |
+| [usage-limits](usage-limits) | Parses plan usage limits from Claude Code, Codex and Antigravity into one format | Lattice, Slate |
+| [mods](mods) | Shared mod runtime, Rust SDK, CLI and mod catalogue for Graphite apps | Duet, Lattice |
+| [understanding](understanding) | On-device Android service for matching voice commands, skills and images | Slate |
 
 ## Add a module
 

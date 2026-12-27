@@ -1,15 +1,15 @@
 # The mods standard, version 1
 
-What a mod, an app and the host between them say to each other, as this folder has it built. To write a mod or to put the host into an app, start with the [README](../README.md).
+This standard defines how mods, apps and the host communicate. Start with the [README](../README.md) to write a mod or integrate the host.
 
 - A **mod** is a folder with a `mod.json`.
 - The **app** is the program it is plugged into.
 - The **host** is the library `graphite-mods` inside the app.
 - The **person** uses the app.
 
-A mod is one of two things: **a program** the host starts (`run`), or **an app that is already there** and answers over HTTP on this PC (`address`). It cannot be both. A mod with neither may only have `for`.
+A mod can run **a program** through the host (`run`) or connect to **a local app** over HTTP (`address`). Choose one. A mod with neither can use only `for`.
 
-The library names no app and no mod. What it does not know it hands on: a field, a message, a request or a question that an app and a mod agreed on works without a new library.
+The library forwards unfamiliar fields, messages, requests and questions. Apps and mods can agree on extensions without updating the library.
 
 1. [mod.json](#modjson)
 2. [Where things are](#where-things-are)
@@ -30,7 +30,7 @@ The library names no app and no mod. What it does not know it hands on: a field,
 | Field | Meaning |
 | --- | --- |
 | `name`, `about` | Needed. `about` is one plain sentence |
-| `version` | `1.2.3`. Needed for a mod that is got from a catalogue or GitHub |
+| `version` | `1.2.3`. Required for mods downloaded from a catalogue or GitHub |
 | `author`, `help` | `help` is a sentence above the settings |
 | `homepage`, `get` | Start with `https://`. `get` is where the app the mod talks to comes from |
 | `icon` | The name of an icon. The app draws it |
@@ -38,7 +38,7 @@ The library names no app and no mod. What it does not know it hands on: a field,
 | `run`, `arguments` | The program: a file in the folder itself, without a path, and what it gets |
 | `with` | A program from the PATH that runs the file, such as `python`. Not found: the state is `absent` with the words "Needs python" |
 | `starts` | `on`, also when left out: it runs while the mod is on. `shown`: see [A program](#a-program) |
-| `once` | `true` when it may run in one app at a time. The next app says "On in Desk. Switch it off there first" |
+| `once` | `true` when it may run in one app at a time. The next app says "Already enabled in Desk. Disable it there first" |
 | `address`, `state`, `press` | See [An app over HTTP](#an-app-over-http) |
 | `keys` | What can be pressed, see below |
 | `widgets` | What can be shown. Only with `run` |
@@ -54,7 +54,7 @@ A name in `reads` and `does` covers its family: `session` allows `session.say` a
 
 | `keys` | Meaning |
 | --- | --- |
-| `id` | Small letters, digits and hyphens |
+| `id` | Lowercase letters, digits and hyphens |
 | `title`, `icon` | What is on the key |
 | `on` | The name in the state that is `true` while the key is on |
 | `title_on`, `say` | Another title while it is on, and what a person calls it. Both need `on` |
@@ -81,7 +81,7 @@ A name in `reads` and `does` covers its family: `session` allows `session.say` a
 | Place | What |
 | --- | --- |
 | `<id>\mod.json` | A mod the person put there: a personal mod |
-| `.got\<id>\<version>\` | A mod that was got. A new version goes beside the old one |
+| `.got\<id>\<version>\` | Downloaded mod. Each version has a separate folder |
 | `.got\<id>\got.json` | Which version counts, its source and its SHA-256 |
 | `.data\<source>\<id>\` | What the mod keeps. An update does not touch it |
 | `.settings\<source>\<id>.json` | Its settings, the same in every app |
@@ -90,46 +90,60 @@ A name in `reads` and `does` covers its family: `session` allows `session.say` a
 | `.catalogues\<source>.json` | The last catalogue that was read |
 | `.parts\` | What is being downloaded |
 
-A `secret` is in the Windows Credential Manager, or in the Linux keyring through `secret-tool`. The settings file only has a number that says which one, and the same number is kept with the secret, so a mod never gets an older one. When it is no longer there, the mod does not start and asks for it again.
+A `secret` is stored in Windows Credential Manager or the Linux keyring through `secret-tool`. The settings file stores only a number that must match the one saved with the secret.
 
-The **source** says whose mod it is: `personal`, the `id` of a catalogue, or `github.<owner>.<repo>`. Settings, secrets, data and consent belong to source and id together, so a mod from elsewhere with a known name gets nothing of the first one.
+This prevents reuse of older secrets. If the secret is missing, the mod asks for it before starting.
 
-An `id` has small letters, digits and hyphens. A personal mod wins over a got one with the same id. An app may name one older folder of its own. The mods in it count as personal, and one in the shared folder wins over them.
+The **source** is `personal`, a catalogue `id` or `github.<owner>.<repo>`. The host keeps settings, secrets, data and consent separate for each source and id, even when two mods share a name.
 
-**Several apps at once.** Each change reads the file again under a lock, changes only its own fields and puts a new file in its place. Every host watches the folder and takes over what another one changed. A new setting reaches a running mod at once.
+Use lowercase letters, digits and hyphens for an `id`. For duplicate ids, personal mods take precedence over downloaded mods.
 
-**An update.** The new version lies beside the old one, and `got.json` then points to it. Each host ends its old program by closing its standard input, without `off`, and starts the new one when the agreement still holds. A version is deleted when no program of any app runs from it. What a crash left is deleted at the next start.
+An app can also specify one legacy folder. Its mods count as personal, but personal mods in the shared folder take precedence.
+
+**Several apps at once.** Each writer locks the file, reads it again, updates its own fields and replaces the file. Hosts watch the folder and apply changes to running mods immediately.
+
+**An update.** The host installs the new version alongside the old one and updates `got.json`. Each host closes the old program's standard input without sending `off`, then starts the new version if consent still applies.
+
+The host deletes unused versions once no app runs them. It cleans up files left by a crash at the next start.
 
 ## On, off and consent
 
-A mod is off until the person switches it on, in each app apart.
+Enable each mod separately in each app. Mods are off by default.
 
-The `mods` event has `asks`: what the mod runs, reads and does, in words. The app shows it, together with what it makes of `for` and `more` itself, and sends the `fingerprint` back with `turn`. A fingerprint that is no longer the present one is refused.
+The `mods` event includes `asks`, a description of what the mod runs, reads and does. The app displays it with its interpretation of `for` and `more`, then returns the `fingerprint` with `turn`. The host rejects outdated fingerprints.
 
 | Kind | What the fingerprint is taken from |
 | --- | --- |
 | Personal | Every file in the folder. A folder called `.git` is left out |
-| Got | Source, `run`, `arguments`, `with`, `address`, `reads`, `does`, the names of its secrets, `more` and its `for` this app |
+| Downloaded | Source, `run`, `arguments`, `with`, `address`, `reads`, `does`, secret names, `more` and the app's `for` entry |
 
-When it changes, the mod is off until the person agrees again. The files of a personal mod are read beside the start. Of a link to a file, that file is read, when the app starts and when something in the folder changes. Of a link to a folder, only where it leads counts. The mod is listed at once, with an empty `fingerprint`, and it does not run before they are read.
+If the fingerprint changes, the mod stays off until the user approves it again. Personal mods appear immediately with an empty `fingerprint` and cannot run until the host finishes reading their files.
 
-While a mod is off it costs nothing: no process, no request and no timer.
+At startup and after folder changes, the host reads the contents of linked files. For linked folders, only the target path counts.
 
-Switching off asks the mod `off` first. When the program is not running just then, it is started for that. An error or no answer is shown with `said`, and the mod is off all the same.
+A disabled mod has no running process, requests or timers.
 
-**Remove** switches the mod off in this app. An error from `off` stops it once, and a second `remove` goes through. A got mod is deleted when no other app has it on. A personal mod stays where it is, and the answer names its folder. Data, settings and secrets go only with `data`, and only when no other app has the mod on.
+When you disable a mod, the host sends `off`, starting the program if necessary. The host reports errors and timeouts through `said` and disables the mod either way.
 
-**Leaving.** When an app is uninstalled, `leave` or `graphite-mods leave <app>` switches its mods off, removes what the shared folder knows of the app and deletes got mods that no other app has on.
+**Remove** disables the mod in this app. If `off` fails, removal pauses. Send `remove` again to proceed anyway.
+
+- Downloaded mods are deleted only when no other app has them enabled.
+- Personal mods stay in place. The response includes the folder path.
+- Data, settings and secrets are deleted only with `data` and only when no other app has the mod enabled.
+
+**Leaving.** On uninstall, `leave` or `graphite-mods leave <app>` disables the app's mods and removes its records from the shared folder. It deletes downloaded mods only if no other app has them enabled.
 
 ## A program
 
-The host starts it in its own folder and talks to it over standard input and output: one JSON object a line, in UTF-8. What it writes to standard error goes to the app's log.
+The host starts the program in the mod's folder. Standard input and output carry one UTF-8 JSON object per line. Standard error goes to the app's log.
 
-It is ended with everything it started, when the mod is switched off or the app closes. It ends itself when its standard input ends, and is stopped when it takes too long. After a crash it is started again, after 1, 2, 4 and up to 60 seconds.
+When the app closes or the mod is disabled, the host stops the program and its child processes. The program should exit when standard input closes. The host stops it if it takes too long.
 
-With `"starts": "shown"` it runs only while a widget, a key or an opened view of it is shown, while somebody asks it something and while another mod watches one of its topics. It ends 10 seconds after that.
+After a crash, the host retries automatically. The delay starts at 1 second and doubles up to 60 seconds.
 
-**What may go on.** A person may go on using something a mod opened, such as a terminal window. The mod starts that outside on purpose: on Windows with `CREATE_BREAKAWAY_FROM_JOB`, which the host's job object allows, on Linux in a session of its own. Everything else ends with the mod.
+With `"starts": "shown"`, the program runs while a widget, key or view is visible, a request is active or another mod watches a topic. It stops 10 seconds after all three conditions end.
+
+**Processes that stay open.** To keep a terminal or another program running after a mod exits, launch it separately. On Windows, the host's job object allows `CREATE_BREAKAWAY_FROM_JOB`. On Linux, start a separate session. Other child processes exit with the mod.
 
 The host sets `PYTHONDONTWRITEBYTECODE`, so that Python writes no files into the mod's folder and the fingerprint stays the same.
 
@@ -145,7 +159,16 @@ The host sets `PYTHONDONTWRITEBYTECODE`, so that Python writes no files into the
 | `{"t": "answer", "id", "value"}` or `"error"` | To what the mod asked for |
 | `{"t": "refused", "why", "widget" or "with"}` | A view was too long and is not shown |
 
-`hello` has `app` (`id`, `name`, `version`), `folder` (where the mod may keep its data), `settings`, `topics` and `acts` (what this app has and the mod asked for), `shows` (some of `keys`, `widgets`, `pages` and `notices`), `language`, `limits` (`view`: the largest view in bytes), and `carried` for [a mod that replaces something built in](#when-something-built-in-becomes-a-mod). An app can add fields of its own.
+The `hello` message includes these fields.
+
+- `app` contains `id`, `name` and `version`. The mod can store data in `folder`.
+- `settings` and `language` describe the configuration.
+- `topics` and `acts` list what the mod requested and the app provides.
+- `shows` lists supported interfaces from `keys`, `widgets`, `pages` and `notices`.
+- `limits` includes `view`, the maximum view size in bytes.
+- `carried` applies to [a mod that replaces something built in](#when-something-built-in-becomes-a-mod).
+
+Apps can add their own fields.
 
 In `shown`, `widgets` and `keys` are the mod's own ids, and `banners` is `true` while a notice would reach the person. `open` has the `with` of each view that is open. `topics` are those of the mod's own topics that another mod watches now, so it need not keep the others fresh.
 
@@ -180,7 +203,9 @@ Any other message goes to the app: as a `do` event when it has an `id`, and the 
 
 ### Between mods
 
-A mod that offers the topic `last` says `{"t": "topic", "topic": "last", …}`. A mod called `dice` that reads it from there watches `dice/last` and hears it under that name. An act is `{"act": "dice/throw", …}`. It reaches the other mod as an `ask` with `what: "do"`, `act: "throw"` and `from`, the asking mod's id, which the host writes itself. So the fields `id`, `t`, `what` and `from` are refused in such an act. A mod cannot ask itself.
+A mod named `dice` publishes `last` with `{"t": "topic", "topic": "last", …}`. Other mods subscribe to `dice/last` and receive updates under that name.
+
+An action such as `{"act": "dice/throw", …}` reaches the target as an `ask` with `what: "do"`, `act: "throw"` and `from` set to the caller's id. The host reserves `id`, `t`, `what` and `from`. A mod cannot call itself.
 
 ## An app over HTTP
 
@@ -190,7 +215,9 @@ A mod that offers the topic `last` says `{"t": "topic", "topic": "last", …}`. 
 | `state` | A path. `GET` returns an object with what `on` in `keys` names |
 | `press` | A path. `POST` gets the key's `id` as plain text and returns `{"Say": "…"}` or `{"Error": "…"}` |
 
-The state is read once a second while a key of the mod is shown, after a press, after `check`, and once when the mod is switched on or the app starts. Otherwise the app is asked nothing. When it does not answer, the state is `absent`. An app that answers `404` is said to need an update.
+The host reads state once a second while a mod key is visible, after each press or `check`, when the mod is enabled and at app startup. It sends no other state requests.
+
+No response sets the state to `absent`. A `404` response indicates that the app needs an update.
 
 ## Views and notices
 
@@ -218,7 +245,7 @@ A view is JSON. The app draws every row it knows and leaves out the others. Ther
 
 Any row can have `id`, its name in this view, so that an app can keep its place and send a device only what changed, and `of`, what a filter compares. A line can have two more:
 
-- `at`: when it happened, in milliseconds since 1970. The app writes how long ago that is and counts on by itself.
+- `at` gives the event time in milliseconds since 1970. The app displays the elapsed time and updates it automatically.
 - `here`: `true` when what its `open` shows unfolds below the line, or the `id` of another row, whose place it takes while it is unfolded.
 
 `open` and `press` are any JSON. It comes back as `with`.
@@ -241,30 +268,34 @@ Any row can have `id`, its name in this view, so that an app can keep its place 
 | `away` | Only while nobody uses this PC |
 | `at` | When it happened. With `away`, an app leaves it out when the person used the PC after that |
 
-A notice with the `id` of one that is there is the same one. The app changes it without a sound, and does not raise it again when the person closed it.
+Use the same `id` to update a notice silently. If the user dismissed it, the app keeps it closed.
 
 `graphite-mods run` names every field that is not in these tables. The library itself reads none of them: it compares a view with the last one, holds back all but the newest and hands it on.
 
-**Too long.** A view above the limit `view` is not cut. The app gets `{"problem": "Too long to show here"}`, and the mod hears `refused`. This also holds for a view in the answer to `open` or `press`. A mod gives long things in parts, with `earlier`.
+**Oversized views.** When a view exceeds `view`, the app receives `{"problem": "Too long to show here"}` and the mod receives `refused`. This includes responses to `open` and `press`. Use `earlier` to split long content into parts.
 
-**Too many.** An app gets a view of one place at most 30 times a second, and always the newest. A view of a widget that is not in `mod.json`, and one for a `with` that is not open, is left out.
+**View updates.** The app receives the latest view for each location up to 30 times per second. The host skips widgets missing from `mod.json` and views whose `with` is no longer open.
 
 ## Kept texts
 
-A `press` can have `once`, a random name the device gives a text. Such a text is never sent twice by itself:
+A `press` can include `once`, a random message id generated by the device. The host uses it to prevent duplicate delivery.
 
-- The host writes the name down before it asks the mod, and the answer after it.
-- The same name again gets the same answer, or waits for the one that is under way.
-- When the name is there without an answer, because the PC or the app stopped in between, or when the answer is too old to know, the answer is `{"unsure": true}` and nothing is sent. The person decides.
-- When the mod could not be reached at all, the answer is an error, and the name is free again.
+- The host records the id before contacting the mod, then saves the response.
+- A repeated id returns the saved response or waits for the pending one.
+- If the id remains but the response is missing or expired, the host returns `{"unsure": true}` without resending. The user decides whether to retry.
+- If the host cannot reach the mod, it returns an error and releases the id for reuse.
 
-A mod that cannot take the text now answers `{"later": "Desk isn't running on your PC."}`. The host forgets the name, and the app sends the text again with the same name after the next view of the mod, but not sooner than 5 seconds after the last try. Only a `press` with `once` may be answered like that, because without it nobody keeps the text.
+A mod that cannot accept a message yet can reply with `{"later": "Desk isn't running on your PC."}`. Only a `press` with `once` supports this because the app needs to retain the message.
+
+The host forgets the id. The app retries with the same id after the next view, at least 5 seconds after the last attempt.
 
 The names belong to one app. Two running copies of the same app do not see each other's.
 
 ## The library
 
-In Rust, `Host::open(App, impl Fn(Event) + Send + Sync)`, `host.send(Request)` and `host.ask(id, Request)`. `host.send_json(text)` takes a request as the JSON below. `any_on(&root()?, "desk")` says whether any mod is on in the app, without making a folder or starting anything, so an app can leave the host closed until then. Everything else goes through the C interface, which turns the same types into JSON:
+In Rust, use `Host::open(App, impl Fn(Event) + Send + Sync)`, `host.send(Request)` and `host.ask(id, Request)`. For JSON requests, use `host.send_json(text)`.
+
+Use `any_on(&root()?, "desk")` to check for enabled mods without creating a folder or starting the host. Other languages use the C interface, which represents the same types as JSON.
 
 ```c
 typedef void (*graphite_mods_heard)(const char *event, void *with);
@@ -275,18 +306,20 @@ uint32_t graphite_mods_api(void);
 ```
 
 - `cdecl`, UTF-8 ended by a zero. `uint8_t` is 0 or 1. `graphite_mods_api` returns 1.
-- `open` returns null when the app's description is not right or the folder cannot be used.
+- `open` returns null if the app description is invalid or the folder is inaccessible.
 - `event` is valid only during the call. `heard` and `with` stay alive until `close` returned.
 - No event comes before the request `start`.
-- Events come from one thread of the host, in order. An app that is slow gets only the newest `mods`, `notices`, `wants`, `lights` and `view`, but what came before an answer stays before it. `send` puts the request in a queue and returns. It may be called from any thread and from inside `heard`. It returns 0 for what is no request and after `close` began.
-- `close` ends every program, waits for them at most 5 seconds and for a running `heard`, and frees the handle. Call it once, not from inside `heard`, and only when no `send` is running on another thread any more. The C# binding takes care of that. An app that hands events to its own thread must not wait for that thread inside `heard`.
-- On Windows the program of a mod inherits every handle of the app that is marked as inheritable. The sockets of .NET Framework are, and a mod would keep their ports in use after the app closed them. Such an app takes the mark off each socket with `SetHandleInformation(socket, HANDLE_FLAG_INHERIT, 0)`.
+- The host delivers events in order on one thread. Slow apps receive only the latest `mods`, `notices`, `wants`, `lights` and `view` events. Events before a response stay before it.
+- `send` queues the request and returns immediately. Call it from any thread, including inside `heard`. It returns 0 for invalid requests or after `close` begins.
+- Call `close` once, outside `heard`, after all other threads finish calling `send`. The C# binding handles this.
+- `close` stops the programs, waits up to 5 seconds for them, waits for any active `heard` callback and frees the handle. If you forward events to another thread, never wait for that thread inside `heard`.
+- On Windows, mods inherit app handles marked as inheritable, including .NET Framework sockets. Clear the flag on each socket with `SetHandleInformation(socket, HANDLE_FLAG_INHERIT, 0)` so a mod cannot keep a port open after the app closes the socket.
 
 ### The app
 
 | Field | Meaning |
 | --- | --- |
-| `id` | Needed. Small letters, digits and hyphens |
+| `id` | Required. Lowercase letters, digits and hyphens |
 | `name`, `version` | For the person and for the mods |
 | `shows` | Some of `keys`, `widgets`, `pages`, `notices` |
 | `topics`, `acts` | What it has for mods: lists of `{"id", "about"}`. `about` is shown when the person is asked |
@@ -306,7 +339,9 @@ Every app has three acts without naming them:
 | `notify` | `title`, `text` | A notification |
 | `terminal.run` | `folder`, a whole path, `run`, a list with the program and its arguments, and `title`, the name of the tab | The program runs in a terminal the person sees and can type in |
 
-They come as `do` events like the others, except `terminal.run`: it comes only to an app that names it in `acts`, because it has terminals of its own. For any other app the host opens a terminal window. The program is one from the PATH, or a path, also from `folder`. There is no shell in between. What runs goes on when the mod or the app ends, and the window closes when the program ends. On Linux the window is that of `xdg-terminal-exec` or `x-terminal-emulator`.
+The host sends `do` events for these actions. It forwards `terminal.run` only if the app lists it in `acts`. Otherwise the host opens a terminal window, using `xdg-terminal-exec` or `x-terminal-emulator` on Linux.
+
+The host runs the program directly without a shell. Specify a name on PATH or a path, which can be relative to `folder`. The program keeps running if the mod or app exits. Its window closes when the program exits.
 
 ### Requests
 
@@ -362,20 +397,20 @@ One of `mods`:
 | `state`, `words` | How it stands, and that in one sentence |
 | `settings` | From `mod.json`, each with its `value`. A secret has `set` instead |
 | `asks` | `runs`, `reads` and `does`, in words |
-| `newer` | A version that can be got, or `null` |
+| `newer` | Available version or `null` |
 | `for`, `more` | The part for this app, and the fields the host does not know |
 
 | `state` | Meaning |
 | --- | --- |
 | `off` | Switched off, or changed since the person agreed |
-| `starting` | On its way |
+| `starting` | The mod is starting |
 | `ready` | It works |
 | `setup` | A setting is missing, or its `check` says what is wrong |
 | `absent` | Something it needs is not there: a program, an app or another mod |
 | `trouble` | It crashed, runs in another app or its `mod.json` is wrong |
 | `unfit` | It does not work with this app or this system |
 
-One of `offers` has the fields of its catalogue entry, `source`, `here` (the version that is there, or `null`), `getting` (from 0 to 1, or `null`), `fits`, and `why` (why not, or what it would replace).
+Each entry in `offers` includes its catalogue fields plus `source`, `here` (installed version or `null`), `getting` (download progress from 0 to 1 or `null`), `fits` and `why` (incompatibility or replacement details).
 
 ## The catalogue
 
@@ -392,21 +427,23 @@ One of `offers` has the fields of its catalogue entry, `source`, `here` (the ver
 
 It is read when the app sends `look`, when a mod that replaces something built in is awaited, and once a day while a mod from it is on. The last one is kept and shown at once.
 
-A mod is got like this:
+The host downloads and installs a mod in these steps.
 
-1. The file is loaded over HTTPS, also after a redirect. When the connection breaks, it goes on where it stopped.
-2. Its size and its SHA-256 have to be those of the entry.
-3. It is unpacked into a new folder. Refused are a path outside the folder, a link, two names Windows takes for one, the characters and names Windows does not allow, a name that ends in a dot or a space, a name with its folders of more than 260 letters, and more files or bytes than the limits. The bytes are counted while they are written.
-4. `mod.json` has to be valid, with the version of the entry, and may not ask for more than `asks` says.
-5. The folder takes its place. The mod is off.
+1. Downloads use HTTPS, including after redirects. Interrupted downloads resume where they stopped.
+2. The file size and SHA-256 must match the catalogue entry.
+3. The host extracts the zip into a new folder and counts bytes as it writes. It rejects paths outside the folder, links, names that conflict on Windows, invalid Windows names or characters, names ending in a dot or space, paths over 260 characters and archives over the file or byte limits.
+4. `mod.json` must be valid, match the listed version and request only permissions listed in `asks`.
+5. The host installs the mod and leaves it disabled.
 
 A file that changed without a new version goes into a folder `<version>-2`.
 
-Nothing is updated by itself. `newer` says that there is something.
+Updates are manual. Check `newer` for an available version.
 
-**From GitHub.** `find` looks at the newest release of a repository and takes its zip `<id>.zip`. With several, it takes the one named like the repository. The SHA-256 is the one GitHub gives. The `ticket` stands for exactly that file. After `get`, the repository counts as a catalogue with one mod, so `newer` and `update` work.
+**From GitHub.** `find` checks the latest release for `<id>.zip`. If several zip files exist, it selects the one named after the repository. The host uses GitHub's SHA-256 checksum and issues a `ticket` for that exact file.
 
-Only one got mod can have an id. Getting it from another source is refused without `replace`. When a personal mod has the id, it is refused in any case.
+After `get`, the repository acts as a single-mod catalogue supporting `newer` and `update`.
+
+Only one downloaded mod can use a given id. Switching sources requires `replace`. A download can never replace a personal mod with the same id.
 
 ## When something built in becomes a mod
 
@@ -415,10 +452,10 @@ The app names in `had` what the person had on: `[{"mod": "dice", "name": "Dice",
 - writes it down and names it in `taken`, in every `mods` event. The app then forgets its old setting,
 - gets the mod from the first catalogue of the app and switches it on without a question,
 - fills in `settings` before that, except what the mod already has. Until then they are kept as plain text, so never put a secret in them,
-- lists it until then with the state `starting` and the words "Dice is now a mod. Getting it",
+- lists it until then with the state `starting` and the words "Dice is now a mod. Installing...",
 - gives it `carried` in `hello` until it has answered or shown something. The person's own mod with that id gets it too, once the person has switched it on.
 
-Without internet it tries again. When a mod with that id from elsewhere is there, nothing is switched on. It happens once: a mod the person removes does not come back.
+The host retries when offline. If a different source already supplies that id, the host leaves the mod disabled. This migration runs once, so removing the mod is permanent until you reinstall it.
 
 `{"mod": "lamp", "personal": true}` keeps a mod on that was on before. That works only for an app over HTTP in the app's older folder, without `for`. Any other has to be switched on again.
 
@@ -426,10 +463,10 @@ Without internet it tries again. When a mod with that id from elsewhere is there
 
 | Command | Does |
 | --- | --- |
-| `graphite-mods check <folder>` | Says what is wrong with a mod |
-| `graphite-mods run <folder>` | Starts it with a made-up app in a folder of its own, prints what it says and takes answers from the keyboard |
-| `graphite-mods pack <folder> --into <folder>` | Writes `<id>.zip` and `<id>.json`, its entry for the catalogue. `--address <https://…>` fills in where the zip will be. Files and folders whose name starts with a dot are left out |
-| `graphite-mods leave <app>` | Takes an app out of the shared folder |
+| `graphite-mods check <folder>` | Validates a mod folder and `mod.json` |
+| `graphite-mods run <folder>` | Runs the mod in an isolated interactive test harness, printing events and accepting commands from stdin |
+| `graphite-mods pack <folder> --into <folder>` | Writes `<id>.zip` and `<id>.json` for the catalogue. `--address <https://…>` sets the download URL. Dotfiles and dot-folders are excluded |
+| `graphite-mods leave <app>` | Removes an app's registration from the shared mods folder |
 
 ## Limits
 
@@ -438,35 +475,35 @@ An app changes one with `limits`, such as `{"limits": {"view": 200000}}`. Times 
 | Name | Limit | Default |
 | --- | --- | --- |
 | `line` | A line between the host and a mod | 8388608 bytes (8 MB) |
-| `view` | A view. Set it to what the app can really pass on | 1048576 bytes (1 MB) |
-| `answer` | Waiting for an answer of a mod | 15000 ms (15 s) |
-| `off` | Waiting for a mod that is switched off to put things back, and then to end | 5000 ms (5 s) |
-| `start` | Waiting for a program to start before a press on it fails | 3000 ms (3 s) |
-| `close` | Waiting for the programs to end when the app closes the host | 5000 ms (5 s) |
-| `pause_first` | The first pause before something that failed is tried again. Each next one is twice as long | 1000 ms (1 s) |
-| `pause_longest` | The longest of these pauses | 60000 ms (60 s) |
-| `pause_reset` | A program that ran this long starts again after the first pause | 60000 ms (60 s) |
-| `unread` | Lines a mod has not read before topics wait, and lines the host has not read before mods wait | 256 |
-| `deaf` | Lines a mod has not read before it is ended, because it asks and does not read the answers | 4096 |
-| `views` | Views of one widget in a second. The newest always comes | 30 |
-| `linger` | A mod with `starts: shown` ends this long after nothing of it is shown | 10000 ms (10 s) |
-| `away` | No input for this long means that nobody uses the PC. The app uses it for notices with `away` | 120000 ms (120 s) |
-| `files` | Files in a zip | 2000 |
-| `bytes` | All files of a zip together, unpacked | 4294967296 bytes (4 GB) |
-| `kept` | Answers kept for texts with a `once` | 200 |
-| `kept_for` | How long such an answer is kept | 86400000 ms (1 day) |
-| `names` | Names of such texts that are remembered after their answer is gone | 5000 |
-| `catalogue_again` | A catalogue is read again after this long while a mod from it is on | 86400000 ms (1 day) |
-| `page` | A catalogue, an answer of GitHub or an answer of an app over HTTP | 8388608 bytes (8 MB) |
-| `state` | Waiting for the state of an app over HTTP | 1000 ms (1 s) |
-| `state_every` | How often that state is read while one of its keys is shown | 1000 ms (1 s) |
-| `idle` | A download that brings nothing for this long is tried again | 30000 ms (30 s) |
-| `redirects` | How often an address may lead to another one | 5 |
-| `tries` | Tries of a download in a row that bring nothing | 10 |
-| `progress` | Pause between two reports of how far a download is | 250 ms |
-| `settle` | Changes in the mods folder are read together after this long | 100 ms |
-| `busy` | How long a folder that another program holds is tried again | 6000 ms (6 s) |
-| `log` | Letters of a line of a mod in the log | 400 |
+| `view` | Maximum view size. Set this to the size the app can forward | 1048576 bytes (1 MB) |
+| `answer` | Time to wait for a mod to respond | 15000 ms (15 s) |
+| `off` | Time allowed for a disabled mod to undo its changes and exit | 5000 ms (5 s) |
+| `start` | Startup timeout before a key press fails | 3000 ms (3 s) |
+| `close` | Time to wait for programs to exit when the host closes | 5000 ms (5 s) |
+| `pause_first` | Initial retry delay. The delay doubles after each failure | 1000 ms (1 s) |
+| `pause_longest` | Maximum retry delay | 60000 ms (60 s) |
+| `pause_reset` | Runtime needed to reset the retry delay to its initial value | 60000 ms (60 s) |
+| `unread` | Unread lines before the host pauses topic delivery or mods wait for the host | 256 |
+| `deaf` | Unread lines before the host stops a mod that keeps requesting data without reading replies | 4096 |
+| `views` | Views per widget per second. The latest view is always delivered | 30 |
+| `linger` | Delay before stopping a mod with `starts: shown` after its last visible item disappears | 10000 ms (10 s) |
+| `away` | Inactivity period before the app treats the user as away for notices with `away` | 120000 ms (120 s) |
+| `files` | Maximum files per zip | 2000 |
+| `bytes` | Maximum total uncompressed size of a zip | 4294967296 bytes (4 GB) |
+| `kept` | Responses saved for messages with `once` | 200 |
+| `kept_for` | How long the host keeps each response | 86400000 ms (1 day) |
+| `names` | Message ids retained after the corresponding responses expire | 5000 |
+| `catalogue_again` | Catalogue refresh interval while a mod from that catalogue is enabled | 86400000 ms (1 day) |
+| `page` | Maximum size of a catalogue, GitHub response or local app HTTP response | 8388608 bytes (8 MB) |
+| `state` | Timeout for an HTTP state request | 1000 ms (1 s) |
+| `state_every` | State polling interval while a key is visible | 1000 ms (1 s) |
+| `idle` | Time without download progress before retrying | 30000 ms (30 s) |
+| `redirects` | Maximum redirects per request | 5 |
+| `tries` | Consecutive download attempts without progress | 10 |
+| `progress` | Interval between download progress reports | 250 ms |
+| `settle` | Delay before processing a batch of changes in the mods folder | 100 ms |
+| `busy` | How long to retry access to a folder held by another program | 6000 ms (6 s) |
+| `log` | Maximum characters per mod log line | 400 |
 
 ## Speed
 
@@ -480,4 +517,4 @@ An app changes one with `limits`, such as `{"limits": {"view": 200000}}`. Times 
 | 10,000 views a second from a mod | 30 a second reach the app, the newest last, and memory stays level |
 | Memory the library adds with no mod on | 10 MB |
 
-Nothing is polled. The folder is watched, a pipe is read when there is something in it, and an app over HTTP is asked only while one of its keys is shown.
+The host watches the folder and reads the pipe when data arrives. It polls HTTP state only while a key is visible.

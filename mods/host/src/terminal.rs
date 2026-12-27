@@ -19,7 +19,7 @@ impl Job {
         let job = serde_json::from_value::<Self>(Value::Object(act.clone()))
             .map_err(|error| format!("{RUN} is not right: {error}"))?;
         if job.run.first().is_none_or(String::is_empty) {
-            return Err("run is empty. It names a program and its arguments".to_owned());
+            return Err("run is empty. Specify the program and its arguments".to_owned());
         }
         if !(job.folder.is_absolute() && job.folder.is_dir()) {
             return Err(format!("There is no folder {}", job.folder.display()));

@@ -1,10 +1,10 @@
 # Mods
 
-One way for every Graphite app to take mods. A mod is a small folder that adds something to an app: a widget, a few keys, a page. Because all apps read the same folder in the same way, a mod written once works in each of them.
+Mods add widgets, keys or pages to Graphite apps. Compatible apps share the same mods folder and format.
 
 | Here | What it is |
 | --- | --- |
-| [host](host) | The library an app builds in. It finds, gets, starts and talks to mods. A Rust crate, and `graphite_mods.dll` for other languages |
+| [host](host) | Finds, downloads and runs mods, and handles communication. Available as a Rust crate or `graphite_mods.dll` for other languages |
 | [bindings](bindings) | The DLL from C# |
 | [kit](kit) | What a mod in Rust needs |
 | [cli](cli) | `graphite-mods`, the command that checks, tries and packs a mod |
@@ -13,13 +13,13 @@ One way for every Graphite app to take mods. A mod is a small folder that adds s
 | [catalogue.json](catalogue.json) | The list of mods that apps offer |
 | [docs/standard.md](docs/standard.md) | Every field, message, request and limit |
 
-A mod that runs a program has all the rights of your account. Add one only if you trust who made it. No mod is on before you switch it on, in each app apart.
+A mod that runs a program has all your account permissions. Install only mods from authors you trust. Enable each mod separately in each app.
 
 ## Write a mod
 
 You need `graphite-mods` to try it. It is in the [releases](https://github.com/Project-Graphite/modules/releases) of `mods`, as `graphite-mods.exe`. You can also build it here with `cargo build --release`, and it is then in `target\release`.
 
-Make a folder with a short name in small letters. The name is the id of your mod. Put a `mod.json` in it:
+Create a folder with a short lowercase name. The folder name is the mod id. Add a `mod.json` file like this.
 
 ```json
 {
@@ -34,7 +34,7 @@ Make a folder with a short name in small letters. The name is the id of your mod
 }
 ```
 
-`run` is your program, and `with` is what runs it. Leave `with` out when it runs by itself, like an `.exe`.
+`run` names the program. Use `with` to specify an interpreter. Omit `with` for a standalone executable such as an `.exe`.
 
 The app starts the program and talks to it over standard input and output, one line of JSON at a time. When somebody presses the key, your program reads this:
 
@@ -54,7 +54,7 @@ That is all there is to it. [dice.py](examples/dice/dice.py) is the whole mod, w
 - Answer every `ask`, with `error` for what you don't know. The app waits 15 seconds.
 - Send each line at once. In Python that is `flush=True`.
 - Standard output is only for messages. Write anything else to standard error, and it ends up in the app's log.
-- `shown` tells you what somebody looks at. Do nothing while that is empty.
+- `shown` lists the visible items. Pause work while it is empty.
 - `off` means that the mod is switched off. Put back what you changed on the PC. When standard input ends, end too.
 
 ### In Rust
@@ -94,7 +94,7 @@ fn main() {
 
 ### For an app that is already there
 
-When your app answers over HTTP on this PC, the mod is only a `mod.json`. The host runs nothing. [lamp](examples/lamp) is one, and `lamp.py` beside it plays the app.
+For a local HTTP app, the mod needs only `mod.json`. The host starts no program. In the [lamp](examples/lamp) example, `lamp.py` acts as the local app.
 
 ### Try it
 
@@ -103,9 +103,9 @@ graphite-mods check .\dice
 graphite-mods run .\dice
 ```
 
-`check` says what is wrong. `run` starts the mod with a made-up app, prints everything it says and lets you press its keys. Neither touches your real mods.
+`check` validates the mod. `run` uses a test app to display messages and let you try the keys. Both leave your installed mods unchanged.
 
-To use it for real, put the folder in `%LOCALAPPDATA%\Graphite\mods`, or in `~/.local/share/graphite/mods` on Linux. An app with the host in it lists it at once, switched off.
+Copy the folder to `%LOCALAPPDATA%\Graphite\mods` on Windows or `~/.local/share/graphite/mods` on Linux. Apps with the host list the mod immediately, disabled by default.
 
 ## Publish a mod
 
@@ -115,10 +115,10 @@ To use it for real, put the folder in `%LOCALAPPDATA%\Graphite\mods`, or in `~/.
    graphite-mods pack .\dice --into .\out --address https://github.com/you/dice/releases/download/v1.0.0/dice.zip
    ```
 
-2. Upload `dice.zip` there, for example to a GitHub release. Leave the file as it is, because apps refuse one that changed. For a new version, raise `version` and pack again.
+2. Upload `dice.zip` unchanged, for example to a GitHub release. Apps reject modified files. To release an update, increase `version` and pack the mod again.
 3. Add what is in `dice.json` to `mods` in [catalogue.json](catalogue.json) and open a pull request. If your mod raises notices, add `"notices"` to `shows`.
 
-It also works without the catalogue. An app can get a mod from its GitHub repository when the newest release has the zip.
+Apps can also download a mod directly from GitHub if the latest release includes its zip file.
 
 ## Put the host into an app
 
@@ -177,7 +177,7 @@ cargo test
 cargo bench -p graphite-mods
 ```
 
-The tests use a folder of their own, a server on this PC and a made-up mod. They need no internet and never touch your mods. They do write to the Windows Credential Manager, and remove it again.
+The tests use a temporary folder, a local test server and a mock mod. They run offline, never touch your installed mods, and clean up any entries they write to Windows Credential Manager.
 
 On Linux, secrets need `secret-tool`.
 

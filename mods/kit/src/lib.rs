@@ -107,7 +107,7 @@ impl App {
         self.say(&message);
         let came = answered.recv_timeout(PATIENCE);
         self.waiting.lock().unwrap().remove(&id);
-        came.unwrap_or_else(|_| Err("The app did not answer".to_owned()))
+        came.unwrap_or_else(|_| Err("The host app did not respond in time".to_owned()))
     }
 
     pub fn read(&self, topics: &[&str], fresh: bool) -> Answer {
@@ -280,7 +280,7 @@ pub fn run(start: impl FnOnce(Arc<App>) -> Arc<dyn Mod>) {
         .map_while(Result::ok)
         .filter_map(|line| serde_json::from_str::<Value>(&line).ok());
     let Some(hello) = lines.next().filter(|hello| hello["t"] == "hello") else {
-        eprintln!("This program is a mod. An app starts it");
+        eprintln!("This executable is a Graphite mod and must be launched by a host app.");
         return;
     };
     let app = Arc::new(App::new(&hello, Box::new(std::io::stdout())));

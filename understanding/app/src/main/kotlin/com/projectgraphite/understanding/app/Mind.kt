@@ -97,7 +97,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
         val stamp = stamp(spec)
         lessons[name]?.takeIf { it.stamp == stamp }?.let { return it }
         val asked = Json.decodeFromString<Commands>(spec.decodeToString())
-        require(asked.commands.isNotEmpty() && asked.commands.values.none(List<String>::isEmpty)) { "Every command needs an example" }
+        require(asked.commands.isNotEmpty() && asked.commands.values.none(List<String>::isEmpty)) { "Every command must have at least one example" }
         val known = File(commandFolder, "$name.$version-$stamp")
         if (known.exists()) {
             commands[name] = known.inputStream().buffered().use { sentences.load(DataInputStream(it)) }
@@ -133,7 +133,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
         val stamp = stamp(spec)
         skillLessons[name]?.takeIf { it.stamp == stamp }?.let { return it }
         val asked = Json.decodeFromString<Skills>(spec.decodeToString())
-        require(asked.skills.isNotEmpty()) { "There are no skills" }
+        require(asked.skills.isNotEmpty()) { "At least one skill is required" }
         val lesson = Lesson(stamp, false)
         skillLessons[name] = lesson
         File(skillFolder, "$name.json").writeBytes(spec)
@@ -163,7 +163,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
 
     fun ask(name: String, spec: ByteArray) {
         val asked = Json.decodeFromString<Questions>(spec.decodeToString())
-        require(asked.isNotEmpty() && asked.values.none { it.size < 2 }) { "Every question needs two answers" }
+        require(asked.isNotEmpty() && asked.values.none { it.size < 2 }) { "Every question must have at least two answers" }
         synchronized(eyes) {
             File(questionFolder, "$name.json").writeBytes(spec)
             questions.remove(name)
@@ -257,7 +257,7 @@ class Mind(private val context: Context, private val version: Long) : AutoClosea
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         options.inSampleSize = generateSequence(1) { it * 2 }.first { maxOf(options.outWidth, options.outHeight) / it <= LARGEST_SIDE }
         options.inJustDecodeBounds = false
-        val bitmap = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)) { "This is not a picture" }
+        val bitmap = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)) { "Invalid image data" }
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         return Picture(bitmap.width, bitmap.height, pixels).also { bitmap.recycle() }

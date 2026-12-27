@@ -122,7 +122,7 @@ impl Room {
             let empty = board
                 .closed
                 .as_deref()
-                .unwrap_or("This session has ended. It is no longer on your PC's list.");
+                .unwrap_or("This session has ended and is no longer listed on your PC.");
             return json!({"title": "Session", "empty": empty});
         }
         let glimpse = session
@@ -215,7 +215,7 @@ impl Room {
         if !session.followed {
             return vec![json!({
                 "id": "unread",
-                "text": "With Beacon running on your PC you can read here what was said.",
+                "text": "Start Beacon on your PC to read the conversation here.",
                 "as": "quiet",
             })];
         }
@@ -242,7 +242,7 @@ impl Room {
             }));
         }
         if all.is_empty() {
-            rows.push(json!({"id": "none", "text": "No steps yet.", "as": "quiet"}));
+            rows.push(json!({"id": "none", "text": "No activity yet.", "as": "quiet"}));
         }
         rows.extend(all.into_iter().skip(hidden));
         rows

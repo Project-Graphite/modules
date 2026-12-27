@@ -18,7 +18,7 @@ pub fn pack(folder: &Path, into: &Path, address: &str) -> Result<Fields, String>
         .into_owned();
     if !plain(&id) {
         return Err(format!(
-            "The folder is called {id}. Name it with small letters, digits and hyphens"
+            "Rename {id} using only lowercase letters, digits and hyphens"
         ));
     }
     let one = Manifest::read(&folder)?;

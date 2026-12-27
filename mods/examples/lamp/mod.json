@@ -1,6 +1,6 @@
 {
   "name": "Desk lamp",
-  "about": "Switches a lamp that a small app on this PC looks after",
+  "about": "Controls a desk lamp through an app on this PC",
   "version": "1.0.0",
   "author": "Project Graphite",
   "homepage": "https://github.com/Project-Graphite/modules/tree/main/mods/examples/lamp",

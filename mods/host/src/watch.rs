@@ -92,7 +92,7 @@ impl Watch {
             if let Err(error) = self.watcher.watch(place, mode)
                 && place.is_dir()
             {
-                problems.push(format!("{} is not watched: {error}", place.display()));
+                problems.push(format!("Could not watch {}: {error}", place.display()));
             }
         }
         problems

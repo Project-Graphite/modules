@@ -1,16 +1,16 @@
 {
   "name": "Dice",
-  "about": "Throws a die and shows what fell",
+  "about": "Throws a die and shows the result",
   "version": "1.0.0",
   "author": "Project Graphite",
   "homepage": "https://github.com/Project-Graphite/modules/tree/main/mods/examples/dice",
-  "help": "A die has 6 sides when nothing is filled in.",
+  "help": "Leave blank for a six-sided die.",
   "icon": "sparkle",
   "platforms": ["windows", "linux"],
   "run": "dice.py",
   "with": "python",
   "keys": [{ "id": "throw", "title": "Throw", "icon": "bolt" }],
-  "widgets": [{ "id": "last", "name": "Last throw", "about": "What fell last", "icon": "sparkle", "width": 2, "height": 1 }],
+  "widgets": [{ "id": "last", "name": "Last throw", "about": "Most recent result", "icon": "sparkle", "width": 2, "height": 1 }],
   "settings": [{ "key": "sides", "title": "Sides", "hint": "6" }],
-  "offers": { "topics": [{ "id": "last", "about": "What fell last" }] }
+  "offers": { "topics": [{ "id": "last", "about": "Most recent result" }] }
 }

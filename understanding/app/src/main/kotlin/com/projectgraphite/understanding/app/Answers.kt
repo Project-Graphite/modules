@@ -19,7 +19,7 @@ class Answers(private val mind: Mind) {
     fun answer(request: Request): Reply = try {
         val path = request.path
         val name = path.getOrNull(1) ?: request.asked["for"]
-        require(name == null || names.matches(name)) { "A name has small letters, digits and dashes" }
+        require(name == null || names.matches(name)) { "Name must use lowercase letters, digits and hyphens" }
         when (path.firstOrNull()) {
             null -> if (request.method == "GET") Reply(200, Json.encodeToString(mind.state())) else none
             "commands" -> if (path.size == 2) commands(request, path[1]) else none
@@ -40,7 +40,7 @@ class Answers(private val mind: Mind) {
         "GET" -> mind.lesson(name)?.let { Reply(200, Json.encodeToString(it)) } ?: none
         "POST" -> mind.understand(name, Json.decodeFromString<Said>(json(request).decodeToString()).text)
             ?.let { Reply(200, Json.encodeToString(it)) }
-            ?: unknown(mind.lesson(name), "No commands of this name")
+            ?: unknown(mind.lesson(name), "Command set not found")
         "DELETE" -> done { mind.forgetCommands(name) }
         else -> none
     }
@@ -50,12 +50,12 @@ class Answers(private val mind: Mind) {
         "GET" -> mind.skillLesson(name)?.let { Reply(200, Json.encodeToString(it)) } ?: none
         "POST" -> mind.understand(name, Json.decodeFromString<Asked>(json(request).decodeToString()))
             ?.let { Reply(200, Json.encodeToString(it)) }
-            ?: unknown(mind.skillLesson(name), "No skills of this name")
+            ?: unknown(mind.skillLesson(name), "Skill set not found")
         "DELETE" -> done { mind.forgetSkills(name) }
         else -> none
     }
 
-    private fun unknown(lesson: Lesson?, missing: String) = if (lesson == null) Reply(404, problem(missing)) else Reply(409, problem("Still learning"))
+    private fun unknown(lesson: Lesson?, missing: String) = if (lesson == null) Reply(404, problem(missing)) else Reply(409, problem("Model is still training"))
 
     private fun questions(request: Request, path: List<String>): Reply = when {
         request.method == "PUT" && path.size == 1 -> done { mind.ask(path[0], json(request)) }
@@ -77,6 +77,6 @@ class Answers(private val mind: Mind) {
     }
 
     private companion object {
-        val none = Reply(404, problem("Nothing here"))
+        val none = Reply(404, problem("Not found"))
     }
 }

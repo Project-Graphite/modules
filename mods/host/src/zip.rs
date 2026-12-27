@@ -66,7 +66,7 @@ impl<'a> Cut<'a> {
 }
 
 fn unread(error: io::Error) -> String {
-    format!("The zip cannot be read: {error}")
+    format!("Could not read the zip archive: {error}")
 }
 
 fn at(zip: &mut File, from: u64, length: u64) -> Result<Vec<u8>, String> {
@@ -122,7 +122,7 @@ fn entry(cut: &mut Cut) -> Result<Entry, String> {
     let attributes = cut.word()?;
     let start = cut.word()?;
     let name = std::str::from_utf8(cut.take(name.into())?)
-        .map_err(|_| "A name in the zip is not UTF-8")?
+        .map_err(|_| "A file path in the zip is not valid UTF-8")?
         .replace('\\', "/");
     let mut wide = [packed, size, start].map(u64::from);
     let mut extra = Cut(cut.take(extra.into())?);
@@ -140,7 +140,7 @@ fn entry(cut: &mut Cut) -> Result<Entry, String> {
     }
     cut.take(comment.into())?;
     if flags & ENCRYPTED != 0 || ![STORED, DEFLATED].contains(&method) {
-        return Err(format!("{name} is packed in a way that is not read here"));
+        return Err(format!("Unsupported compression method for {name}"));
     }
     let mode = attributes >> 16;
     if mode & KIND == LINK || attributes & REPARSE_POINT != 0 {
@@ -221,7 +221,7 @@ pub fn unpack(zip: &Path, into: &Path, files: u64, bytes: u64) -> Result<(), Str
     }
     let mut left = bytes;
     for entry in &entries {
-        let unsaved = |error: io::Error| format!("{} was not unpacked: {error}", entry.name);
+        let unsaved = |error: io::Error| format!("Could not extract {}: {error}", entry.name);
         let place = into.join(&entry.name);
         if entry.name.ends_with('/') {
             fs::create_dir_all(place).map_err(unsaved)?;
@@ -333,7 +333,7 @@ impl Spool<'_> {
 }
 
 fn narrow(number: u64) -> io::Result<u32> {
-    u32::try_from(number).map_err(|_| io::Error::other("a mod and its zip have to be under 4 GB"))
+    u32::try_from(number).map_err(|_| io::Error::other("a mod and its zip must be under 4 GB"))
 }
 
 pub fn pack(
@@ -353,7 +353,8 @@ pub fn pack(
     if found.len() as u64 > files {
         return Err(format!("The mod has more than {files} files"));
     }
-    write(&found, program, into, bytes).map_err(|error| format!("The zip was not written: {error}"))
+    write(&found, program, into, bytes)
+        .map_err(|error| format!("Could not write the zip archive: {error}"))
 }
 
 fn write(found: &[(String, PathBuf)], program: &str, into: &Path, bytes: u64) -> io::Result<()> {

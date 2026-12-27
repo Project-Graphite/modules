@@ -22,7 +22,7 @@ fn fits(manifest: &Manifest, entry: &Entry) -> Result<(), String> {
     let name = &entry.name;
     if numbers(&manifest.version).is_none() {
         return Err(format!(
-            "{name} was not added: its version is not written like 1.2.3"
+            "Could not add {name}. Use a version number like 1.2.3"
         ));
     }
     if numbers(&entry.version).is_some() && manifest.version != entry.version {
@@ -68,7 +68,7 @@ fn put_in_place(
     version: &str,
     fresh: &Path,
 ) -> Result<(), String> {
-    let unsaved = |error: std::io::Error| format!("{} was not saved: {error}", entry.name);
+    let unsaved = |error: std::io::Error| format!("Could not save {}: {error}", entry.name);
     let folder = store.got(&entry.id);
     fs::create_dir_all(&folder).map_err(unsaved)?;
     let name = (1..)
@@ -102,7 +102,7 @@ pub fn get(
 ) -> Result<(), String> {
     let part = store
         .part()
-        .map_err(|error| format!("{} was not saved: {error}", entry.name))?;
+        .map_err(|error| format!("Could not save {}: {error}", entry.name))?;
     let (zip, fresh) = (part.folder.join("zip"), part.folder.join("new"));
     let wanted = Wanted {
         name: entry.name.clone(),
@@ -112,13 +112,13 @@ pub fn get(
     };
     web.download(&wanted, &zip, &told)?;
     zip::unpack(&zip, &fresh, limits.files, limits.bytes)
-        .map_err(|why| format!("{} was not added: {why}", entry.name))?;
+        .map_err(|why| format!("{} was not installed: {why}", entry.name))?;
     let manifest =
-        Manifest::read(&fresh).map_err(|why| format!("{} was not added: {why}", entry.name))?;
+        Manifest::read(&fresh).map_err(|why| format!("{} was not installed: {why}", entry.name))?;
     fits(&manifest, entry)?;
     let _lock = store
         .lock()
-        .map_err(|error| format!("{} was not saved: {error}", entry.name))?;
+        .map_err(|error| format!("Could not save {}: {error}", entry.name))?;
     if store.root.join(&entry.id).join(FILE).is_file() {
         return Err(own(&entry.id));
     }
@@ -168,7 +168,7 @@ pub fn newest(web: &Web, github: &str, (owner, name): &(String, String)) -> Resu
             _ => why,
         })?;
     let release = serde_json::from_slice::<Value>(&page)
-        .map_err(|_| "GitHub answered something that cannot be read".to_owned())?;
+        .map_err(|_| "Could not read the response from GitHub".to_owned())?;
     let zips = release["assets"]
         .as_array()
         .into_iter()
@@ -179,7 +179,7 @@ pub fn newest(web: &Web, github: &str, (owner, name): &(String, String)) -> Resu
     let (id, asset) = match zips[..] {
         [] => {
             return Err(format!(
-                "The newest release of {owner}/{name} has no zip of a mod"
+                "The latest release of {owner}/{name} has no mod zip file"
             ));
         }
         [only] => only,

@@ -1,8 +1,8 @@
 # graphite-usage-limits
 
-Reads how much of a plan Claude Code, Codex and Antigravity say is used. Each reports it in a form of its own; this module turns all three into the same windows, so Lattice and Slate show the same names and numbers.
+Converts plan usage from Claude Code, Codex and Antigravity into a common format so Lattice and Slate show consistent names and numbers.
 
-It takes JSON and gives back windows. Finding the file, running the command and asking a server stay with the app.
+The module converts JSON into usage windows. Your app reads the file, runs the command or queries the server.
 
 ## What it reads
 
@@ -12,9 +12,9 @@ It takes JSON and gives back windows. Finding the file, running the command and 
 | `codex` | `payload.rate_limits` | the newest line in `.codex/sessions` that has it |
 | `antigravity` | the whole reply | `agy usage --output-format json` |
 
-[samples](samples) holds one of each with made-up values. The tests read them, so an agent that changes its form needs a new sample and a change in one place.
+[samples](samples) contains anonymized example payloads for each agent. The tests read them, so an agent that changes its form needs a new sample and a change in one place.
 
-A reading without limits gives an empty list. A window that lacks its length or its share is left out, and so is an Antigravity limit that is switched off.
+The module returns an empty list if no limits are available. It skips windows missing a duration or usage share and ignores disabled Antigravity limits.
 
 ## What it gives
 
@@ -22,8 +22,8 @@ A reading without limits gives an empty list. A window that lacks its length or 
 | --- | --- |
 | `minutes` | How long the window is |
 | `used_percent` | How much is used, from 0 to 100 |
-| `resets_ms` | When it starts again, in milliseconds since 1970, if the agent says |
-| `scope` | The models it counts, such as `Fable` or `Gemini`, or nothing for all of them |
+| `resets_ms` | Reset time in milliseconds since 1970, if reported |
+| `scope` | Models covered, such as `Fable` or `Gemini`. Empty means all models |
 
 `label` names a window, such as `5 hours` or `Week, Fable`. `used_at` gives what is used at a moment, which is 0 once the window has reset. A `Window` can be stored with serde.
 

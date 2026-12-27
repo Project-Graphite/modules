@@ -40,9 +40,7 @@ pub fn root() -> Result<PathBuf, String> {
     };
     variable
         .map(|place| place.join(folder).join("mods"))
-        .ok_or_else(|| {
-            "The folder for app data is not known. Set GRAPHITE_MODS to a folder".to_owned()
-        })
+        .ok_or_else(|| "App data folder not found. Set GRAPHITE_MODS to a folder".to_owned())
 }
 
 pub fn insist<T>(limits: &Limits, does: impl Fn() -> io::Result<T>) -> io::Result<T> {

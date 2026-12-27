@@ -135,8 +135,8 @@ pub fn dismiss(tag: &str) {
 pub fn example() {
     show(Card {
         tag: "graphite example".to_owned(),
-        title: "Notifications show here".to_owned(),
-        text: "Drag this one to move them, also to another screen.".to_owned(),
+        title: "Notifications appear here".to_owned(),
+        text: "Drag this card to move notifications, even to another screen.".to_owned(),
         urgent: true,
         ..Card::default()
     });

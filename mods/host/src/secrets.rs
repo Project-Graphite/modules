@@ -118,7 +118,9 @@ mod windows {
 
     pub fn write(name: &str, secret: &str) -> io::Result<()> {
         if secret.len() > CRED_MAX_CREDENTIAL_BLOB_SIZE as usize {
-            return Err(io::Error::other("it is longer than Windows can keep"));
+            return Err(io::Error::other(
+                "it exceeds the Windows credential size limit",
+            ));
         }
         let mut target = wide(name);
         let entry = CREDENTIALW {
@@ -154,7 +156,7 @@ mod linux {
             .spawn()
             .map_err(|error| match error.kind() {
                 io::ErrorKind::NotFound => io::Error::other(
-                    "install secret-tool, from the package libsecret-tools or libsecret",
+                    "secret-tool is not installed. Install libsecret-tools or libsecret",
                 ),
                 _ => error,
             })?;

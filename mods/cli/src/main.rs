@@ -7,13 +7,13 @@ use std::process::ExitCode;
 use std::{env, fs};
 
 const HELP: &str = "\
-Checks, packs and tries mods for the Project Graphite apps
+Validates, tests and packages mods for Project Graphite apps
 
-  graphite-mods check <folder>                 says what is wrong with a mod
-  graphite-mods run <folder>                   starts a mod with a made-up app
-  graphite-mods pack <folder> --into <folder>  writes its zip and its entry for the catalogue
-        --address <https://...>                where the zip will be, for the entry
-  graphite-mods leave <app>                    takes an app out of the shared mods folder";
+  graphite-mods check <folder>                 validates a mod folder and mod.json
+  graphite-mods run <folder>                   runs a mod in an interactive test harness
+  graphite-mods pack <folder> --into <folder>  builds the mod zip and catalogue entry JSON
+        --address <https://...>                download URL for the catalogue entry
+  graphite-mods leave <app>                    removes an app's registration from the shared mods folder";
 
 fn check(folder: &Path) -> Result<(), String> {
     let id = std::path::absolute(folder)
@@ -24,7 +24,7 @@ fn check(folder: &Path) -> Result<(), String> {
         .into_owned();
     if !plain(&id) {
         return Err(format!(
-            "The folder is called {id}. Name it with small letters, digits and hyphens"
+            "Rename {id} using only lowercase letters, digits and hyphens"
         ));
     }
     let one = Manifest::read(folder)?;
@@ -48,7 +48,7 @@ fn write(folder: &Path, into: &Path, address: &str) -> Result<(), String> {
         file.display()
     );
     if address.is_empty() {
-        println!("Fill in address in the entry: where the zip can be downloaded");
+        println!("Set address to the download URL for the zip file");
     }
     Ok(())
 }
