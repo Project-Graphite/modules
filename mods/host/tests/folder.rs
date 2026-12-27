@@ -82,6 +82,9 @@ fn a_mod_put_in_changed_and_taken_out_while_the_app_runs_is_noticed() {
         "Dice changed in the meantime. Look at what it asks again"
     );
     desk.heard("dice", "hello");
+    desk.until("the words of the check", |desk| {
+        desk.one("dice")["words"] == "All is well"
+    });
     fs::create_dir_all(place.root().join("dice/.git")).unwrap();
     fs::write(place.root().join("dice/.git/index"), "1").unwrap();
     desk.drain();
