@@ -51,3 +51,30 @@ jobs:
         "path": "mods/target/release/graphite_mods.dll\nmods/target/release/graphite-mods.exe"
         }
         ]
+
+  agents:
+    if: startsWith(github.ref_name, 'agents/')
+    needs: quality
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: Project-Graphite/actions/.github/workflows/reusable-release.yml@main
+    with:
+      artifacts: >-
+        [
+        {
+        "name": "windows",
+        "runs-on": "windows-2025",
+        "build": "rustup toolchain install 1.100 --profile minimal\n
+        rustup default 1.100\n
+        cd mods\n
+        cargo build --release --locked -p graphite-mods-cli\n
+        cd agents\n
+        cargo build --release --locked\n
+        mkdir ../target/agents\n
+        copy mod.json,README.md,LICENSE,target/release/graphite-agents.exe ../target/agents\n
+        ../target/release/graphite-mods.exe pack ../target/agents --into ../target/packed --address https://github.com/Project-Graphite/modules/releases/download/$env:GITHUB_REF_NAME/agents.zip",
+        "path": "mods/target/packed/agents.zip\nmods/target/packed/agents.json"
+        }
+        ]
