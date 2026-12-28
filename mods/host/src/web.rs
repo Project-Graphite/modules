@@ -93,7 +93,7 @@ impl Web {
                 .headers()
                 .get(header::LOCATION)
                 .and_then(|next| next.to_str().ok())
-                .ok_or("The redirect has no valid destination")?;
+                .ok_or("Invalid redirect destination")?;
             address = match next.strip_prefix('/') {
                 Some(path) => {
                     let origin = address.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
@@ -184,7 +184,7 @@ impl Web {
         told: impl Fn(u64) -> bool,
     ) -> Result<(), String> {
         let mut file = File::create_new(place)
-            .map_err(|error| format!("Could not save {}: {error}", wanted.name))?;
+            .map_err(|error| format!("Couldn't save {}: {error}", wanted.name))?;
         let (mut sum, mut done, mut tries, mut pause) =
             (Sum::default(), 0, 0, self.limits.pause_first);
         loop {
@@ -199,7 +199,7 @@ impl Web {
             }
             tries += 1;
             if tries >= self.limits.tries {
-                return Err(format!("Could not download {}. {OFFLINE}", wanted.name));
+                return Err(format!("Couldn't download {}. {OFFLINE}", wanted.name));
             }
             thread::sleep(time(pause));
             pause = (pause * 2).min(self.limits.pause_longest);
@@ -239,7 +239,7 @@ impl Silent {
     pub fn words(&self, name: &str) -> String {
         match self {
             Self::Away => format!("{name} is not running"),
-            Self::Old => format!("Update {name}. This version does not support the mod"),
+            Self::Old => format!("Update {name}. Current version doesn't support the mod"),
             Self::Told(why) => format!("{name} {why}"),
         }
     }

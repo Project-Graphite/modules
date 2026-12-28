@@ -108,7 +108,7 @@ impl Getting {
 }
 
 fn entries_of(value: Value) -> Result<(Vec<Entry>, Vec<String>), String> {
-    let unread = || "The catalogue cannot be read".to_owned();
+    let unread = || "Couldn't read catalogue".to_owned();
     match value["format"].as_u64() {
         Some(1) => {}
         Some(_) => return Err("The catalogue is for newer apps. Update this app".to_owned()),
@@ -264,13 +264,13 @@ impl Core {
                 None => web.page(&address).and_then(|page| {
                     entries_of(
                         serde_json::from_slice(&page)
-                            .map_err(|_| "Could not read the catalogue".to_owned())?,
+                            .map_err(|_| "Couldn't read catalogue".to_owned())?,
                     )
                 }),
             };
             let entries = read.map(|(entries, mut problems)| {
                 if let Err(error) = keep(&store, &source, &address, &entries) {
-                    problems.push(format!("Could not cache the catalogue: {error}"));
+                    problems.push(format!("Couldn't cache catalogue: {error}"));
                 }
                 for problem in problems {
                     inbox.put(Message::Problem(problem));
@@ -339,7 +339,7 @@ impl Core {
                 let taken = one.filter(|_| own.is_none()).map(|one| {
                     if Self::is_personal(one) {
                         format!(
-                            "Your own mod {} has this name. Remove its folder first",
+                            "Your own mod {} uses the same name. Remove its folder first",
                             entry.id
                         )
                     } else {
@@ -427,7 +427,7 @@ impl Core {
         let source = match self.mods.get(id) {
             None => return self.answer(reply, Err(not_there(id))),
             Some(one) if Self::is_personal(one) => {
-                let why = "This mod is your own. Change it in its folder".to_owned();
+                let why = "Your own mod. Change it in its folder".to_owned();
                 return self.answer(reply, Err(why));
             }
             Some(one) => one.place.source.clone(),

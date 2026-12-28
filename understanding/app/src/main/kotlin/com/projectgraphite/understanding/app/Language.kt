@@ -89,7 +89,7 @@ class Language(private val context: Context) : Talker, AutoCloseable {
         context.filesDir.listFiles { file -> file.name.endsWith(MODEL) }.orEmpty().forEach(File::delete)
         val part = File(context.filesDir, "$MODEL.part")
         context.assets.open(MODEL).use { from -> part.outputStream().use(from::copyTo) }
-        check(part.renameTo(model)) { "Could not extract the language model" }
+        check(part.renameTo(model)) { "Couldn't extract language model" }
         return model
     }
 }

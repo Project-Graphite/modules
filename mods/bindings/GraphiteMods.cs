@@ -22,7 +22,7 @@ public sealed class Mods : IDisposable
         host.Self = self;
         if (!host.IsInvalid) return;
         self.Free();
-        throw new InvalidOperationException("Could not open mods. Check the mods folder and the app description.");
+        throw new InvalidOperationException("Couldn't open mods. Check the mods folder and app description.");
     }
 
     public static uint Api => graphite_mods_api();

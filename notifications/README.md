@@ -42,7 +42,7 @@ Settings that a version doesn't know are kept. No app removes the file when it i
 ## Use it from Rust
 
 ```toml
-graphite-notifications = { git = "https://github.com/Project-Graphite/modules", tag = "notifications/v0.2.0" }
+graphite-notifications = { git = "https://github.com/Project-Graphite/modules", tag = "notifications/v0.3.0" }
 ```
 
 ```rust

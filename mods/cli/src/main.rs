@@ -17,7 +17,7 @@ Validates, tests and packages mods for Project Graphite apps
 
 fn check(folder: &Path) -> Result<(), String> {
     let id = std::path::absolute(folder)
-        .map_err(|error| format!("{} cannot be read: {error}", folder.display()))?
+        .map_err(|error| format!("Couldn't read {}: {error}", folder.display()))?
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()

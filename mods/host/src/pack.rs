@@ -9,8 +9,8 @@ use std::path::{Path, absolute};
 
 pub fn pack(folder: &Path, into: &Path, address: &str) -> Result<Fields, String> {
     let limits = Limits::default();
-    let folder = absolute(folder)
-        .map_err(|error| format!("{} cannot be read: {error}", folder.display()))?;
+    let folder =
+        absolute(folder).map_err(|error| format!("Couldn't read {}: {error}", folder.display()))?;
     let id = folder
         .file_name()
         .unwrap_or_default()

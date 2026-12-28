@@ -66,7 +66,7 @@ impl<'a> Cut<'a> {
 }
 
 fn unread(error: io::Error) -> String {
-    format!("Could not read the zip archive: {error}")
+    format!("Couldn't read zip archive: {error}")
 }
 
 fn at(zip: &mut File, from: u64, length: u64) -> Result<Vec<u8>, String> {
@@ -122,7 +122,7 @@ fn entry(cut: &mut Cut) -> Result<Entry, String> {
     let attributes = cut.word()?;
     let start = cut.word()?;
     let name = std::str::from_utf8(cut.take(name.into())?)
-        .map_err(|_| "A file path in the zip is not valid UTF-8")?
+        .map_err(|_| "Invalid UTF-8 file path in zip")?
         .replace('\\', "/");
     let mut wide = [packed, size, start].map(u64::from);
     let mut extra = Cut(cut.take(extra.into())?);
@@ -144,7 +144,7 @@ fn entry(cut: &mut Cut) -> Result<Entry, String> {
     }
     let mode = attributes >> 16;
     if mode & KIND == LINK || attributes & REPARSE_POINT != 0 {
-        return Err(format!("{name} is a link, and a mod cannot have links"));
+        return Err(format!("{name} is a link; mods cannot contain links"));
     }
     let [packed, size, at] = wide;
     Ok(Entry {
@@ -177,11 +177,11 @@ impl Names {
         };
         if name.chars().count() > LONGEST_NAME {
             return Err(format!(
-                "The zip has a name with more than {LONGEST_NAME} letters"
+                "Zip has a name with more than {LONGEST_NAME} letters"
             ));
         }
         if !path.split('/').all(allowed) {
-            return Err(format!("The zip has a name that is not allowed: {name}"));
+            return Err(format!("Name not allowed in zip: {name}"));
         }
         let ends = path
             .match_indices('/')
@@ -206,7 +206,7 @@ pub fn unpack(zip: &Path, into: &Path, files: u64, bytes: u64) -> Result<(), Str
     let mut zip = File::open(zip).map_err(unread)?;
     let (start, size) = directory(&mut zip)?;
     if size > files * LONGEST_ENTRY {
-        return Err(format!("The zip has more than {files} files"));
+        return Err(format!("Zip has more than {files} files"));
     }
     let list = at(&mut zip, start, size)?;
     let mut cut = Cut(&list);
@@ -216,12 +216,12 @@ pub fn unpack(zip: &Path, into: &Path, files: u64, bytes: u64) -> Result<(), Str
         names.take(&entry.name)?;
         entries.push(entry);
         if entries.len() as u64 > files {
-            return Err(format!("The zip has more than {files} files"));
+            return Err(format!("Zip has more than {files} files"));
         }
     }
     let mut left = bytes;
     for entry in &entries {
-        let unsaved = |error: io::Error| format!("Could not extract {}: {error}", entry.name);
+        let unsaved = |error: io::Error| format!("Couldn't extract {}: {error}", entry.name);
         let place = into.join(&entry.name);
         if entry.name.ends_with('/') {
             fs::create_dir_all(place).map_err(unsaved)?;
@@ -306,7 +306,7 @@ fn gather(root: &Path, folder: &Path, into: &mut Vec<(String, PathBuf)>) -> Resu
             continue;
         }
         if kind.is_symlink() {
-            return Err(format!("{name} is a link, and a mod cannot have links"));
+            return Err(format!("{name} is a link; mods cannot contain links"));
         }
         if kind.is_dir() {
             gather(root, &path, into)?;
@@ -351,10 +351,10 @@ pub fn pack(
         names.take(name)?;
     }
     if found.len() as u64 > files {
-        return Err(format!("The mod has more than {files} files"));
+        return Err(format!("Mod has more than {files} files"));
     }
     write(&found, program, into, bytes)
-        .map_err(|error| format!("Could not write the zip archive: {error}"))
+        .map_err(|error| format!("Couldn't write zip archive: {error}"))
 }
 
 fn write(found: &[(String, PathBuf)], program: &str, into: &Path, bytes: u64) -> io::Result<()> {

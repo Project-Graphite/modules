@@ -1,7 +1,7 @@
 {
   "name": "Agents",
   "about": "Check agent activity, answer requests and read conversations",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Project Graphite",
   "homepage": "https://github.com/Project-Graphite/modules/tree/main/mods/agents",
   "get": "https://github.com/Project-Graphite/beacon/releases/latest",
@@ -12,7 +12,7 @@
     { "key": "finished", "title": "Tell me when an agent finishes", "ask": "switch" }
   ],
   "widgets": [
-    { "id": "sessions", "name": "Agents", "about": "Agents that need your input come first", "icon": "sparkle", "page": true, "width": 4, "height": 4 },
+    { "id": "sessions", "name": "Agents", "about": "Agents needing your input come first", "icon": "sparkle", "page": true, "width": 4, "height": 4 },
     { "id": "waiting", "name": "Waiting agents", "about": "Pending requests and working agents", "icon": "bell", "width": 4, "height": 2 }
   ],
   "offers": {

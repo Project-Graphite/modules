@@ -75,7 +75,7 @@ fn decisions(request: &Request, agent: &str) -> Vec<Value> {
     allow["strong"] = true.into();
     let mut stop = button("Deny and stop", request, "deny_and_stop");
     stop["danger"] = true.into();
-    stop["confirm"] = format!("Deny and stop {agent}? This ends the current turn.").into();
+    stop["confirm"] = format!("Deny and stop {agent}? Ends the current turn.").into();
     vec![allow, button(no, request, "deny"), stop]
 }
 
@@ -171,7 +171,7 @@ pub fn rows(board: &Board, request: &Request, is_inside: bool) -> Vec<Value> {
         "id": format!("{id}/decide"),
         "title": match request.kind.as_str() {
             "question" => "Your answer",
-            "plan" => "Approve this plan?",
+            "plan" => "Approve plan?",
             _ => "Allow this?",
         },
         "buttons": decisions(request, agent),

@@ -50,7 +50,7 @@ impl Host {
             );
         }
         let store =
-            Store::new(root).map_err(|error| format!("The mods folder cannot be used: {error}"))?;
+            Store::new(root).map_err(|error| format!("Mods folder unavailable: {error}"))?;
         let inbox = Arc::new(Inbox::new(app.limits.unread));
         let outbox = Arc::new(Outbox::new(app.limits.unread));
         let core = Core::new(app, store, is_moved, inbox.clone(), outbox.clone());

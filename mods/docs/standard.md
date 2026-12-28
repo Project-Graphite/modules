@@ -418,7 +418,7 @@ Each entry in `offers` includes its catalogue fields plus `source`, `here` (inst
 
 ```json
 { "format": 1, "mods": [{
-  "id": "dice", "name": "Dice", "about": "Throws a die and shows what fell", "icon": "sparkle",
+  "id": "dice", "name": "Dice", "about": "Throws a die and shows the result", "icon": "sparkle",
   "version": "1.0.0", "author": "Project Graphite", "homepage": "https://…", "platforms": ["windows", "linux"],
   "address": "https://…/dice.zip", "sha256": "…", "size": 1163,
   "asks": { "runs": true, "reads": [], "does": [], "secrets": [] }, "needs": [], "shows": ["keys", "widgets"]

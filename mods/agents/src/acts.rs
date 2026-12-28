@@ -13,10 +13,10 @@ fn message_in(text: &str) -> Result<&str, String> {
     if text.trim().is_empty() {
         Err("Write a message first")
     } else if text.trim_start().starts_with('!') {
-        Err("Remove the leading ! to send this as a message instead of a command")
+        Err("Remove the leading ! to send as a message instead of a command")
     } else if text.chars().count() > LONGEST_MESSAGE {
         return Err(format!(
-            "A message can be at most {LONGEST_MESSAGE} characters"
+            "Message limit: {LONGEST_MESSAGE} characters"
         ));
     } else {
         Ok(text)
@@ -52,8 +52,8 @@ pub fn answers(request: &Request, with: &Value, chosen: &Value) -> Option<Map<St
 
 fn opened(result: io::Result<()>) -> Result<(), Refusal> {
     result.map_err(|error| {
-        eprintln!("An agent could not be opened: {error}");
-        "Could not launch the agent on your PC.".into()
+        eprintln!("Couldn't open an agent: {error}");
+        "Couldn't launch agent on your PC.".into()
     })
 }
 
@@ -145,7 +145,7 @@ impl Room {
                 (json!({"type": "answer", "answers": answers}), "Answered")
             }
             ("allow", "question") | ("answer", _) => {
-                return Err("Beacon didn't allow that.".to_owned());
+                return Err("Not allowed by Beacon".to_owned());
             }
             (act, kind) => (
                 json!({"type": act}),

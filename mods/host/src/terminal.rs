@@ -70,7 +70,7 @@ fn in_a_window(program: &Path) -> Result<Command, String> {
     ]
     .into_iter()
     .find_map(|(name, before)| Some((on_path(name)?, before)))
-    .ok_or("There is no terminal on this PC")?;
+    .ok_or("No terminal on this PC")?;
     let mut command = Command::new(terminal);
     command.args(before).arg(program);
     Ok(command)

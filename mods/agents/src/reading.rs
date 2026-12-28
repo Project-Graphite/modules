@@ -168,7 +168,7 @@ impl Room {
             let mut part = known.map(|(_, part)| part).unwrap_or_default();
             match read {
                 Ok(new) => part.join(new),
-                Err(error) => eprintln!("A conversation could not be read: {error}"),
+                Err(error) => eprintln!("Couldn't read conversation: {error}"),
             }
             kept.record = Some((path.clone(), part));
         }
@@ -277,7 +277,7 @@ fn ending(session: &Session) -> Vec<Value> {
             "The agent reads it when it finishes this turn"
         }
         None if !session.rests() => {
-            "To message this agent while it works, run it in Lattice on your PC."
+            "To message the agent while it works, run it in Lattice on your PC."
         }
         _ => "",
     };

@@ -28,7 +28,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Answers other apps of this device that ask what a sentence or a picture means" />
+                android:value="Answers apps on this device about what a sentence or picture means" />
         </service>
         <receiver
             android:name=".Boot"

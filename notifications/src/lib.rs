@@ -136,7 +136,7 @@ pub fn example() {
     show(Card {
         tag: "graphite example".to_owned(),
         title: "Notifications appear here".to_owned(),
-        text: "Drag this card to move notifications, even to another screen.".to_owned(),
+        text: "Drag card to move notifications, even to another screen.".to_owned(),
         urgent: true,
         ..Card::default()
     });

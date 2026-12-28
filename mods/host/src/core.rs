@@ -317,7 +317,7 @@ impl Core {
 
     fn requested(&mut self, id: Option<Value>, request: Request) {
         match request {
-            Request::Start => self.answer(id, Err("The host has already started".to_owned())),
+            Request::Start => self.answer(id, Err("Host already started".to_owned())),
             Request::Turn { mod_id, on, agreed } => {
                 let done = self.turn(&mod_id, on, &agreed);
                 self.answer(id, done.map(|()| json(&())));

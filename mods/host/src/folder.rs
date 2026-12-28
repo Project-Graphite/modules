@@ -87,7 +87,7 @@ impl Core {
         let hearing = self.inbox.clone();
         match Watch::new(move || hearing.put(Message::Folder)) {
             Ok(watch) => self.watch = Some(watch),
-            Err(error) => self.log(format!("Could not watch the mods folder: {error}")),
+            Err(error) => self.log(format!("Couldn't watch mods folder: {error}")),
         }
         self.load_shelves();
         self.note_had();
@@ -97,7 +97,7 @@ impl Core {
         thread::spawn(move || {
             if let Err(error) = store.tidy() {
                 telling.put(Message::Problem(format!(
-                    "Could not clean up old files: {error}"
+                    "Couldn't clean up old files: {error}"
                 )));
             }
         });
@@ -247,7 +247,7 @@ impl Core {
         let is_first = one.print.is_none();
         match hashed.print {
             Err(why) => {
-                one.trouble = Some(format!("Could not read the mod's files: {why}"));
+                one.trouble = Some(format!("Couldn't read mod's files: {why}"));
                 (one.print, self.is_dirty) = (None, true);
                 self.after(self.limits.pause_first, Timer::Hash(hashed.id));
                 return;
@@ -304,7 +304,7 @@ impl Core {
                 fields.insert("name".to_owned(), name.into());
                 change(fields);
             })
-            .map_err(|error| format!("Could not save changes: {error}"))?;
+            .map_err(|error| format!("Couldn't save changes: {error}"))?;
         self.take_app(&fields);
         Ok(())
     }
@@ -470,7 +470,7 @@ impl Core {
                         "" => (secrets::delete(&self.limits, &name), Value::Null),
                         secret => (secrets::write(&self.limits, &name, &mark, secret), mark),
                     };
-                    done.map_err(|error| format!("Could not save {}: {error}", setting.title))?;
+                    done.map_err(|error| format!("Couldn't save {}: {error}", setting.title))?;
                     value = kept;
                 }
                 if value.is_null() {
@@ -485,7 +485,7 @@ impl Core {
         let (done, fields) = self
             .store
             .change(&file, keep)
-            .map_err(|error| format!("Could not save settings: {error}"))?;
+            .map_err(|error| format!("Couldn't save settings: {error}"))?;
         if let Some(one) = self.mods.get_mut(id) {
             one.check_after_start = true;
         }
@@ -599,9 +599,7 @@ impl Core {
                     false => json!({"gone": false, "folder": place}),
                     true => json!({"gone": on_in.is_empty(), "on_in": on_in}),
                 })
-                .map_err(|error| {
-                    format!("The mod is off. Some files could not be removed: {error}")
-                });
+                .map_err(|error| format!("Mod off. Some files not removed: {error}"));
             inbox.put(Message::Removed(id, reply, done));
         });
     }
@@ -660,7 +658,7 @@ impl Core {
         thread::spawn(move || {
             let done = forget(&store, &limits, &app)
                 .map(|()| Value::Null)
-                .map_err(|error| format!("Some app files could not be removed: {error}"));
+                .map_err(|error| format!("Couldn't remove some app files: {error}"));
             inbox.put(Message::Told(reply, done));
         });
     }
@@ -675,7 +673,7 @@ impl Core {
             thread::spawn(move || {
                 if let Err(error) = store.tidy_got(&id, &store.got(&id)) {
                     inbox.put(Message::Problem(format!(
-                        "Could not remove the old version of {id}: {error}"
+                        "Couldn't remove old version of {id}: {error}"
                     )));
                 }
             });

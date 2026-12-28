@@ -1,6 +1,6 @@
 [package]
 name = "graphite-agents"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.100"
 description = "Coding agents on this PC, for any app that takes mods"

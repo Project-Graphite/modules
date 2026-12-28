@@ -24,7 +24,7 @@ Create a folder with a short lowercase name. The folder name is the mod id. Add 
 ```json
 {
   "name": "Dice",
-  "about": "Throws a die and shows what fell",
+  "about": "Throws a die and shows the result",
   "version": "1.0.0",
   "icon": "sparkle",
   "run": "dice.py",

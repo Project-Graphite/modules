@@ -208,7 +208,7 @@ impl Trial {
 
 pub fn run(folder: &Path) -> Result<(), String> {
     let folder = std::path::absolute(folder)
-        .map_err(|error| format!("{} cannot be read: {error}", folder.display()))?;
+        .map_err(|error| format!("Couldn't read {}: {error}", folder.display()))?;
     let one = Manifest::read(&folder)?;
     let id = folder
         .file_name()

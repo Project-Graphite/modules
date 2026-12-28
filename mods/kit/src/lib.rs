@@ -248,7 +248,7 @@ impl App {
                     .lock()
                     .unwrap()
                     .retain(|(with, _)| *with != message["with"]);
-                eprintln!("A view was refused: {message}");
+                eprintln!("View refused: {message}");
             }
             "ask" => {
                 let (app, one) = (self.clone(), one.clone());
@@ -280,7 +280,7 @@ pub fn run(start: impl FnOnce(Arc<App>) -> Arc<dyn Mod>) {
         .map_while(Result::ok)
         .filter_map(|line| serde_json::from_str::<Value>(&line).ok());
     let Some(hello) = lines.next().filter(|hello| hello["t"] == "hello") else {
-        eprintln!("This executable is a Graphite mod and must be launched by a host app.");
+        eprintln!("Graphite mod; must be launched by a host app.");
         return;
     };
     let app = Arc::new(App::new(&hello, Box::new(std::io::stdout())));

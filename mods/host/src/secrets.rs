@@ -59,7 +59,7 @@ pub fn all(limits: &Limits, secrets: &[Secret]) -> Result<BTreeMap<String, Strin
     let mut found = BTreeMap::new();
     for Secret { key, name, mark } in secrets {
         let secret = read(limits, name, mark)
-            .map_err(|error| format!("{key} cannot be read: {error}"))?
+            .map_err(|error| format!("Couldn't read {key}: {error}"))?
             .ok_or_else(|| format!("{key} is no longer kept on this PC. Fill it in again"))?;
         found.insert(key.clone(), secret);
     }
