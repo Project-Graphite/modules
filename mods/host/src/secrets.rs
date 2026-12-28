@@ -60,7 +60,7 @@ pub fn all(limits: &Limits, secrets: &[Secret]) -> Result<BTreeMap<String, Strin
     for Secret { key, name, mark } in secrets {
         let secret = read(limits, name, mark)
             .map_err(|error| format!("Couldn't read {key}: {error}"))?
-            .ok_or_else(|| format!("{key} is no longer kept on this PC. Fill it in again"))?;
+            .ok_or_else(|| format!("{key} is no longer saved on this PC. Enter it again"))?;
         found.insert(key.clone(), secret);
     }
     Ok(found)

@@ -41,7 +41,7 @@ fn the_catalogue_is_shown_from_the_copy_and_refreshed_behind() {
     let lamp = desk.offer("lamp");
     assert_eq!(
         (&lamp["fits"], &lamp["why"]),
-        (&json!(false), &json!("Does not fit Desk"))
+        (&json!(false), &json!("Not compatible with Desk"))
     );
     desk.close();
     shop.server
@@ -50,7 +50,7 @@ fn the_catalogue_is_shown_from_the_copy_and_refreshed_behind() {
     assert_eq!(desk.offer("dice")["version"], "1.0.0");
     assert_eq!(
         desk.why(json!({"do": "look", "fresh": true})),
-        "The site answered 500"
+        "The site returned HTTP 500"
     );
     assert_eq!(desk.offer("dice")["version"], "1.0.0");
 }
@@ -79,7 +79,7 @@ fn an_entry_that_is_not_right_is_left_out_and_a_newer_format_says_so() {
     });
     assert_eq!(
         desk.why(json!({"do": "look", "fresh": true})),
-        "The catalogue is for newer apps. Update this app"
+        "The catalogue needs a newer app. Update this app"
     );
 }
 
@@ -105,28 +105,23 @@ fn a_file_that_is_not_the_published_one_is_never_opened() {
         &mut desk,
         with("sha256", "0".repeat(64).into()),
         zip.clone(),
-        "not the file that was published",
+        "match the published file",
     );
     let mut other = zip.clone();
     let middle = other.len() / 2;
     other[middle] ^= 1;
-    refused(
-        &mut desk,
-        entry.clone(),
-        other,
-        "not the file that was published",
-    );
+    refused(&mut desk, entry.clone(), other, "match the published file");
     refused(
         &mut desk,
         with("size", json!(zip.len() - 1)),
         zip.clone(),
-        "not the file that was published",
+        "match the published file",
     );
     refused(
         &mut desk,
         with("version", json!("1.0.1")),
         zip.clone(),
-        "has version 1.0.0 and not 1.0.1",
+        "Found version 1.0.0, expected 1.0.1",
     );
     let mut less = entry.clone();
     less["asks"]["runs"] = json!(false);
@@ -134,7 +129,7 @@ fn a_file_that_is_not_the_published_one_is_never_opened() {
         &mut desk,
         less,
         zip.clone(),
-        "asks for more than the catalogue says (to run a program)",
+        "asks for more than the catalogue lists (to run a program)",
     );
     eventually("nothing is left", || {
         !place
@@ -289,7 +284,11 @@ fn a_download_goes_on_where_it_broke_off_and_can_be_cancelled() {
     });
     let asked = desk.start(json!({"do": "get", "mod": "dice", "source": "shop"}));
     desk.until("the start", |desk| desk.offer("dice")["getting"].is_f64());
-    assert!(get(&mut desk).unwrap_err().contains("on its way already"));
+    assert!(
+        get(&mut desk)
+            .unwrap_err()
+            .contains("is already downloading")
+    );
     desk.ok(json!({"do": "cancel", "mod": "dice"}));
     assert_eq!(desk.answer(asked), Err("Dice was cancelled".to_owned()));
     assert_eq!(desk.offer("dice")["getting"], Value::Null);
@@ -471,7 +470,7 @@ fn what_was_built_in_comes_as_a_mod_once_and_keeps_what_it_knew() {
         (&one["state"], &one["on"]),
         (&json!("starting"), &json!(true))
     );
-    assert_eq!(one["words"], "Dice is now a mod. Getting it");
+    assert_eq!(one["words"], "Dice is now a mod. Installing it");
     eventually("it tries again", || {
         shop.server.count("/catalogue.json") > 2
     });
@@ -558,7 +557,7 @@ fn what_was_built_in_does_not_switch_on_a_mod_from_somewhere_else() {
         desk.offer("dice")["why"]
             .as_str()
             .unwrap()
-            .contains("Another mod with this name is here, from other")
+            .contains("Replaces the mod with the same name from other")
     );
     desk.ok(json!({"do": "get", "mod": "dice", "source": "shop", "replace": true}));
     desk.ready("dice");

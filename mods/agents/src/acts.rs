@@ -85,10 +85,10 @@ impl Room {
             "stop" => {
                 let session = session()?;
                 if !session.stops {
-                    return Err("It had already stopped.".to_owned());
+                    return Err("Session already stopped.".to_owned());
                 }
                 LATTICE.ask(&json!({"op": "interrupt", "id": session.own()}), ANSWERING)?;
-                return Ok("Told it to stop".into());
+                return Ok("Stop requested".into());
             }
             "clear" => {
                 BEACON.ask(&json!({"op": "acknowledge_finished"}), ANSWERING)?;
@@ -191,7 +191,7 @@ impl Room {
         let at = now_ms();
         match session
             .route
-            .ok_or("Send the prompt from the session's own app.")?
+            .ok_or("Reply from the app where this session is running.")?
         {
             Route::Say => LATTICE
                 .ask(&json!({"op": "say", "id": own, "text": text}), ANSWERING)
@@ -247,7 +247,7 @@ impl Room {
             .find(|folder| is_picked("folder", folder, board.folders.len()))
             .ok_or("Choose a folder first")?;
         if !Path::new(folder).is_dir() {
-            return Err("That folder is no longer on your PC.".into());
+            return Err("Folder no longer on your PC.".into());
         }
         if board.starts_in_lattice.contains(agent) {
             let request = json!({"op": "start", "agent": agent, "folder": folder, "text": text, "quiet": true});

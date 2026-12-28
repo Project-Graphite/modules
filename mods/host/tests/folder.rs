@@ -79,7 +79,7 @@ fn a_mod_put_in_changed_and_taken_out_while_the_app_runs_is_noticed() {
     let one = desk.ready("dice");
     assert_eq!(
         desk.why(json!({"do": "turn", "mod": "dice", "on": true, "agreed": "other"})),
-        "Dice changed in the meantime. Look at what it asks again"
+        "Dice changed. Review its permissions again"
     );
     desk.heard("dice", "hello");
     desk.until("the words of the check", |desk| {
@@ -103,11 +103,11 @@ fn a_mod_put_in_changed_and_taken_out_while_the_app_runs_is_noticed() {
     );
     assert_eq!(
         changed["words"],
-        "Dice changed. Look at what it asks and switch it on again"
+        "Dice changed. Review its permissions and enable it again"
     );
     assert_eq!(
         desk.press("dice", json!({})),
-        Err("Dice is switched off".to_owned())
+        Err("Dice is disabled".to_owned())
     );
     desk.drain();
     desk.ready("dice");
@@ -190,7 +190,7 @@ fn settings_reach_a_running_mod_from_every_app_and_none_is_lost() {
     );
     assert!(
         desk.why(json!({"do": "settings", "mod": "dice", "values": {"s1": true}}))
-            .contains("not right")
+            .contains("Invalid value for")
     );
 }
 
@@ -279,7 +279,7 @@ fn a_forgotten_secret_is_gone_everywhere_and_a_lost_one_is_asked_for_again() {
         words
             .as_str()
             .unwrap()
-            .contains("token is no longer kept on this PC"),
+            .contains("token is no longer saved on this PC"),
         "{words}"
     );
     desk.ok(fill(json!("another")));
@@ -297,11 +297,11 @@ fn a_mod_that_may_run_once_waits_for_the_other_app() {
     phone.turn_on("dice");
     assert_eq!(
         phone.state("dice", "trouble")["words"],
-        "On in Desk. Switch it off there first"
+        "Already enabled in Desk. Disable it there first"
     );
     assert_eq!(
         phone.press("dice", json!({})),
-        Err("On in Desk. Switch it off there first".to_owned())
+        Err("Already enabled in Desk. Disable it there first".to_owned())
     );
     desk.ok(json!({"do": "turn", "mod": "dice", "on": false}));
     phone.state("dice", "ready");
@@ -356,7 +356,7 @@ fn a_mod_that_cannot_run_here_says_why_and_is_not_started() {
         desk.state("lost", "absent")["words"],
         "Needs no-such-program"
     );
-    assert_eq!(desk.one("needy")["words"], "Does not fit Desk");
+    assert_eq!(desk.one("needy")["words"], "Not compatible with Desk");
     desk.turn_on("needy");
     desk.state("needy", "unfit");
     assert!(
@@ -385,7 +385,7 @@ fn an_error_while_switching_off_keeps_the_mod_until_it_is_removed_twice() {
     desk.press("dice", json!({"say": 1})).unwrap();
     assert_eq!(
         desk.why(json!({"do": "remove", "mod": "dice"})),
-        "The lamp is still red. Remove it again to remove it anyway"
+        "The lamp is still red. Remove it again to force removal"
     );
     assert_eq!(desk.state("dice", "ready")["on"], true);
     assert_eq!(desk.press("dice", json!({"say": 2})), Ok(json!(2)));

@@ -12,7 +12,7 @@ fn a_mod_is_off_until_the_person_agrees_and_then_answers() {
     assert_eq!((&one["on"], &one["state"]), (&json!(false), &json!("off")));
     assert_eq!(
         desk.why(json!({"do": "key", "mod": "dice", "key": "throw"})),
-        "Dice is switched off"
+        "Dice is disabled"
     );
     let one = desk.ready("dice");
     assert_eq!((&one["on"], &one["agreed"]), (&json!(true), &json!(true)));
@@ -79,7 +79,7 @@ fn hello_says_who_the_app_is_and_what_it_gives() {
         asks["runs"]
             .as_str()
             .unwrap()
-            .contains("all the rights of your account")
+            .contains("all your account permissions")
     );
     desk.ok(json!({"do": "settings", "mod": "dice", "values": {"sides": "6", "loud": true}}));
     desk.ready("dice");
@@ -368,7 +368,7 @@ fn an_answer_that_is_not_right_harms_nobody() {
         assert!(desk.send(json!({"do": "done", "id": asked["id"], "value": wrong})));
         assert_eq!(
             desk.heard("dice", "answer"),
-            json!({"t": "answer", "id": 9, "error": "Desk did not answer with values"})
+            json!({"t": "answer", "id": 9, "error": "Desk returned no values"})
         );
     }
 }
@@ -503,7 +503,7 @@ fn a_page_of_this_pc_opens_and_a_command_runs_where_the_app_has_terminals() {
     );
     assert_eq!(
         desk.heard("dice", "answer"),
-        json!({"t": "answer", "id": 3, "error": "There is no folder nowhere"})
+        json!({"t": "answer", "id": 3, "error": "Folder nowhere not found"})
     );
 }
 
@@ -522,7 +522,7 @@ fn a_command_runs_in_a_window_of_its_own_where_the_app_has_no_terminals() {
         .unwrap();
     assert_eq!(
         desk.heard("dice", "answer"),
-        json!({"t": "answer", "id": 1, "error": "There is no program no-such-program"})
+        json!({"t": "answer", "id": 1, "error": "Program no-such-program not found"})
     );
     desk.quiet(100, |event| event["e"] == "do");
 }
@@ -551,7 +551,7 @@ fn a_mod_uses_the_topic_and_the_act_of_another_one() {
     );
     desk.turn_on("dice");
     let one = desk.state("dice", "absent");
-    assert_eq!(one["words"], "Needs the mod Agents. Switch it on first");
+    assert_eq!(one["words"], "Requires the Agents mod. Enable it first");
     desk.ready("agents");
     desk.state("dice", "ready");
     let topic = |value: u32| json!({"t": "topic", "topic": "sessions", "value": [value]});
@@ -641,7 +641,7 @@ fn a_kept_text_is_never_sent_twice() {
     desk.ok(json!({"do": "turn", "mod": "dice", "on": false}));
     assert_eq!(
         desk.why(press("f", json!({"say": "Sent"}))),
-        "Dice is switched off"
+        "Dice is disabled"
     );
     desk.ready("dice");
     assert_eq!(desk.ok(press("f", json!({"say": "Sent"}))), "Sent");

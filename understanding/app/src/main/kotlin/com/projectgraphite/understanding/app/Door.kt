@@ -52,7 +52,7 @@ class Door(port: Int, private val key: String?, private val answer: (Request) ->
                     .associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim() }
                 val length = headers["content-length"]?.toIntOrNull() ?: 0
                 val reply = when {
-                    length !in 0..MOST_BYTES -> Reply(413, problem("Too large"))
+                    length !in 0..MOST_BYTES -> Reply(413, problem("Request body too large"))
                     !welcome(guest, headers) -> Reply(403, problem("Not allowed"))
                     else -> {
                         if (headers["expect"] == "100-continue") guest.getOutputStream().write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray())

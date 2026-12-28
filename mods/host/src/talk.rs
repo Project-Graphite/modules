@@ -290,7 +290,7 @@ impl Core {
                 End::Held => {
                     let app = self.on_elsewhere(id);
                     let app = app.as_deref().unwrap_or("another app");
-                    why = format!("On in {app}. Switch it off there first");
+                    why = format!("Already enabled in {app}. Disable it there first");
                     Run::Held(again(self))
                 }
                 End::NotStarted(reason) => {
@@ -305,7 +305,7 @@ impl Core {
             };
             if let Some(one) = self.mods.get_mut(id) {
                 one.trouble = Some(match run {
-                    Run::Paused(_) => format!("{why}. It is started again by itself"),
+                    Run::Paused(_) => format!("{why}. It will restart automatically"),
                     _ => why.clone(),
                 });
                 one.run = run;
@@ -359,7 +359,7 @@ impl Core {
         let why = match self.mods.get(id) {
             None => Some(not_there(id)),
             Some(one) if !one.is_on() && !matches!(to, To::Off) => {
-                Some(format!("{} is switched off", one.name(id)))
+                Some(format!("{} is disabled", one.name(id)))
             }
             Some(one) if one.web.is_some() => Some(format!("{} cannot do {what}", one.name(id))),
             Some(one) => match &one.run {
@@ -377,9 +377,8 @@ impl Core {
             _ => None,
         };
         let line = program::line(&fields.into());
-        let why = why.or_else(|| {
-            (line.len() as u64 > self.limits.line).then(|| "That is too long".to_owned())
-        });
+        let why =
+            why.or_else(|| (line.len() as u64 > self.limits.line).then(|| "Too long".to_owned()));
         if let Some(why) = why {
             return self.pass_on(id, to, Outcome::Unreached(why));
         }
@@ -476,7 +475,7 @@ impl Core {
                 let trouble = match outcome {
                     Outcome::Said(answer) => answer.err(),
                     Outcome::Lost(why) => Some(format!(
-                        "{why}, so what it changed on this PC may still be there"
+                        "{why}, so some of its changes to this PC may remain"
                     )),
                     Outcome::Unreached(why) => Some(why),
                 };
@@ -639,7 +638,7 @@ impl Core {
         let (Some(web), true, Ok(manifest)) = (one.web.clone(), one.is_on(), &one.manifest) else {
             return self.answer(
                 reply,
-                Err(format!("{name} doesn't answer here or is switched off")),
+                Err(format!("{name} doesn't answer here or is disabled")),
             );
         };
         let is_named = !path.is_empty()
@@ -655,7 +654,7 @@ impl Core {
             return self.answer(
                 reply,
                 Err(format!(
-                    "{name} does not name the path {path} in its mod.json"
+                    "{name} does not declare the path {path} in its mod.json"
                 )),
             );
         }
@@ -709,7 +708,7 @@ impl Core {
     ) {
         let Some(one) = self.mods.get_mut(id).filter(|one| one.is_on()) else {
             let name = self.mods.get(id).map_or(id, |one| one.name(id));
-            let why = format!("{name} is switched off");
+            let why = format!("{name} is disabled");
             return self.answer(reply.flatten(), Err(why));
         };
         let name = one.name(id).to_owned();
@@ -883,10 +882,7 @@ impl Core {
     ) -> Option<u64> {
         let waiting = self.pending.values().filter(|one| one.mod_id == id).count();
         if waiting as u64 >= self.limits.unread {
-            let why = format!(
-                "{} has not answered the questions before this one",
-                self.app.name
-            );
+            let why = format!("{} hasn't answered earlier questions", self.app.name);
             self.answer_mod(id, number, &asked, &Err(why));
             return None;
         }
@@ -910,7 +906,7 @@ impl Core {
         let answer = answer.and_then(|mut value| {
             if let Some((values, off)) = pending.known {
                 if !value.is_object() {
-                    return Err(format!("{} did not answer with values", self.app.name));
+                    return Err(format!("{} returned no values", self.app.name));
                 }
                 for (name, known) in [("values", values), ("off", off)] {
                     if !value[name].is_object() {
@@ -942,7 +938,10 @@ impl Core {
                         values.insert(topic, value);
                     }
                     None => {
-                        let why = format!("{} says nothing about it now", other.name(other_id));
+                        let why = format!(
+                            "{} has no current value for this topic",
+                            other.name(other_id)
+                        );
                         off.insert(topic, why.into());
                     }
                 }
@@ -951,7 +950,7 @@ impl Core {
             } else {
                 off.insert(
                     topic,
-                    format!("{} does not have this", self.app.name).into(),
+                    format!("{} does not offer this topic", self.app.name).into(),
                 );
             }
         }
@@ -989,7 +988,7 @@ impl Core {
         let name = act
             .remove("act")
             .and_then(|name| name.as_str().map(str::to_owned))
-            .ok_or("act is missing. It names what to do")?;
+            .ok_or("act is missing. Specify the action to run")?;
         if !covers(does, &name) {
             return Err(format!("mod.json does not ask to do {name}"));
         }
@@ -1006,7 +1005,7 @@ impl Core {
                 .find(|field| act.contains_key(**field))
             {
                 return Err(format!(
-                    "{field} is a name the host uses itself. Call the field something else"
+                    "{field} is reserved by the host. Use another field name"
                 ));
             }
             act.insert("act".to_owned(), own.into());
@@ -1026,7 +1025,8 @@ impl Core {
                 .is_some_and(|link| link.starts_with("https://") || is_here(link))
         {
             return Err(
-                "link has to start with https://, or with http://localhost: and a port".to_owned(),
+                "link must start with https://, http://localhost:<port> or http://127.0.0.1:<port>"
+                    .to_owned(),
             );
         }
         if !offered(&self.acts(), &name) {
@@ -1100,7 +1100,7 @@ impl Core {
     fn pass_to_all(&mut self, topic: &str, value: &Json) {
         let line = topic_line(topic, value);
         if line.len() as u64 > self.limits.line {
-            return self.log(format!("{topic} is too long for a mod"));
+            return self.log(format!("{topic} exceeds the message size limit for mods"));
         }
         let watching = self
             .mods
@@ -1240,7 +1240,10 @@ impl Core {
                 live.views.take(&place);
             }
             if let Place::Widget(widget) = place {
-                self.log_of(id, &format!("mod.json has no widget {widget}"));
+                self.log_of(
+                    id,
+                    &format!("mod.json does not declare the widget {widget}"),
+                );
             }
             return;
         }
@@ -1309,7 +1312,7 @@ impl Core {
             return view;
         }
         let mut refused =
-            json!({"t": "refused", "why": format!("A view can have {limit} bytes here")});
+            json!({"t": "refused", "why": format!("Views here are limited to {limit} bytes")});
         if let (Value::Object(refused), Value::Object(place)) = (&mut refused, json!(place)) {
             refused.extend(place);
         }

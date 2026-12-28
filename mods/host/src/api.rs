@@ -235,7 +235,7 @@ impl Sent {
         };
         let request = if REQUESTS.contains(&name.as_str()) {
             serde_json::from_value(Value::Object(fields))
-                .map_err(|error| format!("The request {name} is not right: {error}"))
+                .map_err(|error| format!("Invalid request {name}: {error}"))
         } else {
             Ok(Request::Other(fields))
         };

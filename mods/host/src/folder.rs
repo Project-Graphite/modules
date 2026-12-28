@@ -338,7 +338,7 @@ impl Core {
         })?;
         if print != agreed {
             return Err(format!(
-                "{} changed in the meantime. Look at what it asks again",
+                "{} changed. Review its permissions again",
                 one.name(id)
             ));
         }
@@ -455,7 +455,7 @@ impl Core {
                 (_, Value::Null)
                 | (Ask::Switch, Value::Bool(_))
                 | (Ask::Secret | Ask::Text | Ask::Lines, Value::String(_)) => {}
-                _ => return Err(format!("What came for {} is not right", setting.title)),
+                _ => return Err(format!("Invalid value for {}", setting.title)),
             }
             wanted.push((setting, value));
         }
@@ -538,7 +538,7 @@ impl Core {
         let is_first = !std::mem::replace(&mut one.is_warned, true);
         let after = match after {
             After::Remove { reply, .. } if is_first => {
-                let why = format!("{why}. Remove it again to remove it anyway");
+                let why = format!("{why}. Remove it again to force removal");
                 self.answer(reply, Err(why));
                 return self.settle(id);
             }
@@ -682,7 +682,7 @@ impl Core {
 }
 
 pub fn not_there(id: &str) -> String {
-    format!("The mod {id} is not there")
+    format!("Mod {id} not found")
 }
 
 fn part(fields: &Fields, name: &str) -> Fields {

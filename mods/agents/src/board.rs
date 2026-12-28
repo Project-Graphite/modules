@@ -426,12 +426,10 @@ fn problem(beacon: &Standing, lattice: &Standing) -> Option<String> {
                 .to_owned()
         }
         (Away::Missing, _) => {
-            "Lattice isn't running on your PC. Start it and your agents appear here.".to_owned()
+            "Lattice isn't running on your PC. Start it to see your agents here.".to_owned()
         }
-        _ => {
-            "Beacon isn't running on your PC. Start Beacon or Lattice and your agents appear here."
-                .to_owned()
-        }
+        _ => "Beacon isn't running on your PC. Start Beacon or Lattice to see your agents here."
+            .to_owned(),
     })
 }
 

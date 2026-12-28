@@ -18,7 +18,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::Instant;
 
-pub const GONE: &str = "That request or session is gone.";
+pub const GONE: &str = "Request or session not found.";
 
 enum News {
     Heard(&'static Link, u64, Heard),

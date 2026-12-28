@@ -363,7 +363,7 @@ impl Core {
             Request::Open { mod_id, rest } => self.ask_for_app(&mod_id, "open", rest, id),
             Request::Press { mod_id, rest } => self.press(&mod_id, rest, id),
             Request::Ask { mod_id, what, rest } => match what.as_str() {
-                "off" => self.answer(id, Err("Use turn to switch off a mod".to_owned())),
+                "off" => self.answer(id, Err("Use turn to disable a mod".to_owned())),
                 what => self.ask_for_app(&mod_id, what, rest, id),
             },
             Request::Tell { mod_id, path, text } => self.tell(&mod_id, &path, text, id),
@@ -499,7 +499,7 @@ impl Core {
         needs
             .iter()
             .any(|need| !need.contains('/') && !self.does_app_offer(need))
-            .then(|| format!("Does not fit {}", self.app.name))
+            .then(|| format!("Not compatible with {}", self.app.name))
     }
 
     pub fn reason_against(&self, one: &One) -> Option<(State, String)> {
@@ -526,7 +526,7 @@ impl Core {
         let name = self.mods.get(id).map_or(id, |other| other.name(id));
         Some((
             State::Absent,
-            format!("Needs the mod {name}. Switch it on first"),
+            format!("Requires the {name} mod. Enable it first"),
         ))
     }
 
@@ -551,7 +551,7 @@ impl Core {
         if !one.is_agreed() {
             return (
                 State::Off,
-                format!("{name} changed. Look at what it asks and switch it on again"),
+                format!("{name} changed. Review its permissions and enable it again"),
             );
         }
         if let Some(why) = self.reason_against(one) {
@@ -638,16 +638,16 @@ impl Core {
                     format!(" with {}", manifest.with)
                 };
                 format!(
-                    "Runs {}{with}. A program has all the rights of your account",
+                    "Runs {}{with}. The program has all your account permissions",
                     manifest.run
                 )
             } else if manifest.is_web() {
                 format!(
-                    "Runs nothing. Asks {} on this PC",
+                    "Starts no program. Connects to {} on this PC",
                     manifest.address.trim_start_matches("http://")
                 )
             } else {
-                "Runs nothing".to_owned()
+                "Starts no program".to_owned()
             },
             reads: phrases(
                 &manifest.reads,

@@ -12,13 +12,13 @@ What you can type:
   key <name>              press a key
   press <json>            press what a view names, such as press {\"throw\": true}
   open <json>             open what a view names
-  set <setting> <value>   change a setting. true and false for a switch
-  topic <name> <json>     say something new on a topic it reads
-  check                   ask how it stands
-  done <json>             answer the oldest thing it asked for
-  fail <text>             refuse the oldest thing it asked for
+  set <setting> <value>   change a setting. Use true or false for a switch
+  topic <name> <json>     send a value on a topic it reads
+  check                   check the mod's status
+  done <json>             answer its oldest request
+  fail <text>             refuse its oldest request
   { ... }                 any request of the standard, as JSON
-  quit                    switch it off and end";
+  quit                    disable it and quit";
 
 enum Heard {
     Event(Box<Event>),

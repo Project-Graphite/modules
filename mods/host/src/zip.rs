@@ -43,10 +43,7 @@ struct Cut<'a>(&'a [u8]);
 
 impl<'a> Cut<'a> {
     fn take(&mut self, length: usize) -> Result<&'a [u8], String> {
-        let (taken, rest) = self
-            .0
-            .split_at_checked(length)
-            .ok_or("The zip is damaged")?;
+        let (taken, rest) = self.0.split_at_checked(length).ok_or("Damaged zip")?;
         self.0 = rest;
         Ok(taken)
     }
@@ -83,7 +80,7 @@ fn directory(zip: &mut File) -> Result<(u64, u64), String> {
     let end = tail
         .windows(4)
         .rposition(|bytes| bytes == END.to_le_bytes())
-        .ok_or("This is not a zip")?;
+        .ok_or("Not a zip file")?;
     let mut cut = Cut(&tail[end..]);
     cut.take(12)?;
     let (size, start) = (cut.word()?, cut.word()?);
@@ -92,16 +89,16 @@ fn directory(zip: &mut File) -> Result<(u64, u64), String> {
     }
     let locator = end
         .checked_sub(LOCATOR_SIZE as usize)
-        .ok_or("The zip is damaged")?;
+        .ok_or("Damaged zip")?;
     let mut cut = Cut(&tail[locator..end]);
     if cut.word()? != LOCATOR_64 {
-        return Err("The zip is damaged".to_owned());
+        return Err("Damaged zip".to_owned());
     }
     cut.word()?;
     let record = at(zip, cut.long()?, 56)?;
     let mut cut = Cut(&record);
     if cut.word()? != END_64 {
-        return Err("The zip is damaged".to_owned());
+        return Err("Damaged zip".to_owned());
     }
     cut.take(36)?;
     let size = cut.long()?;
@@ -110,7 +107,7 @@ fn directory(zip: &mut File) -> Result<(u64, u64), String> {
 
 fn entry(cut: &mut Cut) -> Result<Entry, String> {
     if cut.word()? != CENTRAL {
-        return Err("The zip is damaged".to_owned());
+        return Err("Damaged zip".to_owned());
     }
     cut.take(4)?;
     let (flags, method) = (cut.short()?, cut.short()?);
@@ -177,7 +174,7 @@ impl Names {
         };
         if name.chars().count() > LONGEST_NAME {
             return Err(format!(
-                "Zip has a name with more than {LONGEST_NAME} letters"
+                "Zip has a path longer than {LONGEST_NAME} characters"
             ));
         }
         if !path.split('/').all(allowed) {
@@ -193,9 +190,7 @@ impl Names {
                 .0
                 .insert(part.to_uppercase(), (part.to_owned(), folder));
             if before.is_some_and(|before| before != (part.to_owned(), true) || !folder) {
-                return Err(format!(
-                    "The zip has two names that Windows takes for one: {part}"
-                ));
+                return Err(format!("Zip has two names Windows treats as one: {part}"));
             }
         }
         Ok(())
@@ -233,7 +228,7 @@ pub fn unpack(zip: &Path, into: &Path, files: u64, bytes: u64) -> Result<(), Str
         let head = at(&mut zip, entry.at, 30)?;
         let mut head = Cut(&head);
         if head.word()? != LOCAL {
-            return Err("The zip is damaged".to_owned());
+            return Err("Damaged zip".to_owned());
         }
         head.take(22)?;
         let skipped = u64::from(head.short()?) + u64::from(head.short()?);
@@ -252,7 +247,7 @@ pub fn unpack(zip: &Path, into: &Path, files: u64, bytes: u64) -> Result<(), Str
             io::copy(&mut (&mut from).take(left.saturating_add(1)), &mut to).map_err(unsaved)?;
         left = left
             .checked_sub(written)
-            .ok_or_else(|| format!("The zip holds more than {bytes} bytes"))?;
+            .ok_or_else(|| format!("Zip is larger than {bytes} bytes unpacked"))?;
         if written != entry.size || to.crc.sum() != entry.crc {
             return Err(format!("{} in the zip is damaged", entry.name));
         }
@@ -537,7 +532,7 @@ mod tests {
         assert!(
             unpack(&one, &place.join("small"), 9, 99_999)
                 .unwrap_err()
-                .contains("more than 99999 bytes")
+                .contains("larger than 99999 bytes")
         );
         assert!(
             pack(&from, "", &two, 2, 1_000_000)
@@ -567,16 +562,16 @@ mod tests {
             (&[("name.", 0, b"x")], "not allowed"),
             (&[("name ", 0, b"x")], "not allowed"),
             (&[("a//b", 0, b"x")], "not allowed"),
-            (&[(&"a/".repeat(200), 0, b"")], "more than 260 letters"),
+            (&[(&"a/".repeat(200), 0, b"")], "longer than 260 characters"),
             (&[("link", LINK << 16, b"C:/")], "is a link"),
             (&[("link", REPARSE_POINT, b"C:/")], "is a link"),
             (
                 &[("Read.me", 0, b"x"), ("read.ME", 0, b"y")],
-                "takes for one",
+                "treats as one",
             ),
-            (&[("a", 0, b"x"), ("a", 0, b"y")], "takes for one"),
-            (&[("A/x", 0, b"x"), ("a/y", 0, b"y")], "takes for one"),
-            (&[("a", 0, b"x"), ("a/y", 0, b"y")], "takes for one"),
+            (&[("a", 0, b"x"), ("a", 0, b"y")], "treats as one"),
+            (&[("A/x", 0, b"x"), ("a/y", 0, b"y")], "treats as one"),
+            (&[("a", 0, b"x"), ("a/y", 0, b"y")], "treats as one"),
         ] {
             let out = place.join("out");
             let why = unpack(&written(&place, entries), &out, 9, 99).unwrap_err();
@@ -600,7 +595,7 @@ mod tests {
         fs::write(&good, "not a zip at all, but long enough to look at").unwrap();
         assert_eq!(
             unpack(&good, &place.join("again"), 9, 99),
-            Err("This is not a zip".to_owned())
+            Err("Not a zip file".to_owned())
         );
         fs::remove_dir_all(place).unwrap();
     }

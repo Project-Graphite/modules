@@ -17,12 +17,12 @@ pub struct Job {
 impl Job {
     pub fn read(act: &Fields) -> Result<Self, String> {
         let job = serde_json::from_value::<Self>(Value::Object(act.clone()))
-            .map_err(|error| format!("{RUN} is not right: {error}"))?;
+            .map_err(|error| format!("Invalid {RUN}: {error}"))?;
         if job.run.first().is_none_or(String::is_empty) {
             return Err("run is empty. Specify the program and its arguments".to_owned());
         }
         if !(job.folder.is_absolute() && job.folder.is_dir()) {
-            return Err(format!("There is no folder {}", job.folder.display()));
+            return Err(format!("Folder {} not found", job.folder.display()));
         }
         Ok(job)
     }
@@ -35,7 +35,7 @@ impl Job {
         } else {
             on_path(name)
         }
-        .ok_or_else(|| format!("There is no program {name}"))
+        .ok_or_else(|| format!("Program {name} not found"))
     }
 
     pub fn open(&self) -> Result<(), String> {
@@ -45,7 +45,7 @@ impl Job {
                 .current_dir(&self.folder),
         )
         .map(drop)
-        .map_err(|error| format!("{} did not start: {error}", self.run[0]))
+        .map_err(|error| format!("Couldn't start {}: {error}", self.run[0]))
     }
 }
 
@@ -95,10 +95,10 @@ mod tests {
         let here = env::current_dir().unwrap();
         let why = |act: Value| read(act).unwrap_err();
         assert!(why(json!({"run": ["cargo"]})).contains("missing field `folder`"));
-        assert!(why(json!({"folder": here, "run": "cargo"})).contains("terminal.run is not right"));
+        assert!(why(json!({"folder": here, "run": "cargo"})).contains("Invalid terminal.run"));
         assert!(why(json!({"folder": here, "run": []})).contains("run is empty"));
-        assert!(why(json!({"folder": "src", "run": ["cargo"]})).contains("no folder src"));
-        assert!(why(json!({"folder": here.join("none"), "run": ["cargo"]})).contains("no folder"));
+        assert!(why(json!({"folder": "src", "run": ["cargo"]})).contains("Folder src not found"));
+        assert!(why(json!({"folder": here.join("none"), "run": ["cargo"]})).contains("not found"));
 
         let program = |name: &str| {
             read(json!({"folder": here, "run": [name]}))
@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(program("src/lib.rs"), Ok(here.join("src/lib.rs")));
         assert_eq!(
             program("src/none"),
-            Err("There is no program src/none".to_owned())
+            Err("Program src/none not found".to_owned())
         );
         assert!(program("no-such-program").is_err());
     }

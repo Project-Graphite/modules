@@ -116,7 +116,7 @@ impl Web {
                 .map_err(|_| OFFLINE.to_owned()),
             404 => Err(NOTHING.to_owned()),
             403 | 429 => Err("The site refused the request. Try again in an hour".to_owned()),
-            code => Err(format!("The site answered {code}")),
+            code => Err(format!("The site returned HTTP {code}")),
         }
     }
 
@@ -146,7 +146,7 @@ impl Web {
             }
             404 => {
                 return Err(Broken::Told(format!(
-                    "{} is not there any more",
+                    "{} is no longer available",
                     wanted.name
                 )));
             }
@@ -225,7 +225,7 @@ fn unsaved(wanted: &Wanted) -> impl Fn(io::Error) -> Broken + '_ {
 }
 
 fn altered(name: &str) -> String {
-    format!("{name} is not the file that was published, so it was not used. Try again later")
+    format!("{name} doesn't match the published file and was not used. Try again later")
 }
 
 #[derive(Clone, Debug, PartialEq)]

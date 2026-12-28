@@ -112,7 +112,7 @@ impl Room {
         {
             tail.extend(asking::rows(board, request, true));
         }
-        let ended = board.closed.as_deref().unwrap_or("This session has ended");
+        let ended = board.closed.as_deref().unwrap_or("Session ended");
         tail.extend(session.map_or_else(
             || vec![json!({"id": "now", "text": ended, "as": "quiet"})],
             ending,
@@ -122,7 +122,7 @@ impl Room {
             let empty = board
                 .closed
                 .as_deref()
-                .unwrap_or("This session has ended and is no longer listed on your PC.");
+                .unwrap_or("Session ended and is no longer listed on your PC.");
             return json!({"title": "Session", "empty": empty});
         }
         let glimpse = session
@@ -140,7 +140,7 @@ impl Room {
             "about": about(id),
             "rows": rows,
             "earlier": start.filter(|start| *start > 0).map(|start| json!({"session": id, "before": start})),
-            "buttons": session.map(|session| json!([{"title": "About this session", "icon": "info", "open": {"about": session.id}}])),
+            "buttons": session.map(|session| json!([{"title": "Session details", "icon": "info", "open": {"about": session.id}}])),
             "now": session.is_some_and(|session| session.section() == Section::Working),
         })
     }
@@ -273,9 +273,7 @@ fn ending(session: &Session) -> Vec<Value> {
     let note = match session.route {
         Some(Route::Resume) => "Continues in Lattice on your PC",
         Some(Route::Reopen) => "Continues in a new window on your PC",
-        Some(Route::Say | Route::Prompt) if is_working => {
-            "The agent reads it when it finishes this turn"
-        }
+        Some(Route::Say | Route::Prompt) if is_working => "Agent reads it after this turn",
         None if !session.rests() => {
             "To message the agent while it works, run it in Lattice on your PC."
         }

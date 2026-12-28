@@ -82,7 +82,7 @@ fn an_app_over_http_lights_its_keys_and_is_asked_only_while_they_are_shown() {
     assert_eq!(*told.lock().unwrap(), ["30"]);
     assert!(
         desk.why(json!({"do": "tell", "mod": "lamp", "path": "other", "text": ""}))
-            .contains("does not name")
+            .contains("does not declare")
     );
     assert_eq!(
         desk.press("lamp", json!({})),
@@ -121,10 +121,7 @@ fn an_app_over_http_that_is_old_or_away_is_said_to_be_so() {
     });
     let late = desk.start(json!({"do": "check", "mod": "lamp"}));
     desk.ok(json!({"do": "turn", "mod": "lamp", "on": false}));
-    assert_eq!(
-        desk.answer(late),
-        Err("Desk lamp is switched off".to_owned())
-    );
+    assert_eq!(desk.answer(late), Err("Desk lamp is disabled".to_owned()));
     desk.turn_on("gone");
     assert_eq!(desk.state("gone", "absent")["words"], "Fan is not running");
     assert_eq!(
