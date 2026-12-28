@@ -15,9 +15,7 @@ fn message_in(text: &str) -> Result<&str, String> {
     } else if text.trim_start().starts_with('!') {
         Err("Remove the leading ! to send as a message instead of a command")
     } else if text.chars().count() > LONGEST_MESSAGE {
-        return Err(format!(
-            "Message limit: {LONGEST_MESSAGE} characters"
-        ));
+        return Err(format!("Message limit: {LONGEST_MESSAGE} characters"));
     } else {
         Ok(text)
     }
