@@ -122,7 +122,7 @@ impl Room {
             let empty = board
                 .closed
                 .as_deref()
-                .unwrap_or("This session has ended. It is no longer on your PC's list.");
+                .unwrap_or("This session has ended and is no longer listed on your PC.");
             return json!({"title": "Session", "empty": empty});
         }
         let glimpse = session
@@ -168,7 +168,7 @@ impl Room {
             let mut part = known.map(|(_, part)| part).unwrap_or_default();
             match read {
                 Ok(new) => part.join(new),
-                Err(error) => eprintln!("A conversation could not be read: {error}"),
+                Err(error) => eprintln!("Couldn't read conversation: {error}"),
             }
             kept.record = Some((path.clone(), part));
         }
@@ -215,7 +215,7 @@ impl Room {
         if !session.followed {
             return vec![json!({
                 "id": "unread",
-                "text": "With Beacon running on your PC you can read here what was said.",
+                "text": "Start Beacon on your PC to read the conversation here.",
                 "as": "quiet",
             })];
         }
@@ -242,7 +242,7 @@ impl Room {
             }));
         }
         if all.is_empty() {
-            rows.push(json!({"id": "none", "text": "No steps yet.", "as": "quiet"}));
+            rows.push(json!({"id": "none", "text": "No activity yet.", "as": "quiet"}));
         }
         rows.extend(all.into_iter().skip(hidden));
         rows
@@ -277,7 +277,7 @@ fn ending(session: &Session) -> Vec<Value> {
             "The agent reads it when it finishes this turn"
         }
         None if !session.rests() => {
-            "To message this agent while it works, run it in Lattice on your PC."
+            "To message the agent while it works, run it in Lattice on your PC."
         }
         _ => "",
     };

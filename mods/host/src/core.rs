@@ -317,7 +317,7 @@ impl Core {
 
     fn requested(&mut self, id: Option<Value>, request: Request) {
         match request {
-            Request::Start => self.answer(id, Err("The host was started already".to_owned())),
+            Request::Start => self.answer(id, Err("Host already started".to_owned())),
             Request::Turn { mod_id, on, agreed } => {
                 let done = self.turn(&mod_id, on, &agreed);
                 self.answer(id, done.map(|()| json(&())));
@@ -363,7 +363,7 @@ impl Core {
             Request::Open { mod_id, rest } => self.ask_for_app(&mod_id, "open", rest, id),
             Request::Press { mod_id, rest } => self.press(&mod_id, rest, id),
             Request::Ask { mod_id, what, rest } => match what.as_str() {
-                "off" => self.answer(id, Err("A mod is switched off with turn".to_owned())),
+                "off" => self.answer(id, Err("Use turn to switch off a mod".to_owned())),
                 what => self.ask_for_app(&mod_id, what, rest, id),
             },
             Request::Tell { mod_id, path, text } => self.tell(&mod_id, &path, text, id),
@@ -385,7 +385,7 @@ impl Core {
                 let what = named(&mut fields, "do").unwrap_or_default();
                 match named(&mut fields, "mod") {
                     Some(mod_id) => self.ask_for_app(&mod_id, &what, fields, id),
-                    None => self.answer(id, Err(format!("The request {what} is not known here"))),
+                    None => self.answer(id, Err(format!("Unknown request: {what}"))),
                 }
             }
         }
@@ -545,7 +545,7 @@ impl Core {
         if one.print.is_none() {
             return match &one.trouble {
                 Some(why) => (State::Trouble, why.clone()),
-                None => (State::Starting, "Reading its files".to_owned()),
+                None => (State::Starting, "Reading mod files".to_owned()),
             };
         }
         if !one.is_agreed() {
@@ -560,7 +560,7 @@ impl Core {
         if manifest.is_web() {
             return match &one.answered {
                 None if manifest.state.is_empty() => (State::Ready, String::new()),
-                None => (State::Starting, format!("Asking {name}")),
+                None => (State::Starting, format!("Connecting to {name}")),
                 Some(Ok(())) => (State::Ready, String::new()),
                 Some(Err(Silent::Away)) => (State::Absent, format!("{name} is not running")),
                 Some(Err(silent)) => (State::Trouble, silent.words(name)),
@@ -577,7 +577,7 @@ impl Core {
             Run::Live(_) if matches!(one.leaving, Some(After::Nothing)) => {
                 (State::Starting, "Starting".to_owned())
             }
-            Run::Live(_) if one.leaving.is_some() => (State::Ready, "Switching off".to_owned()),
+            Run::Live(_) if one.leaving.is_some() => (State::Ready, "Disabling".to_owned()),
             Run::Idle | Run::Live(_) | Run::Ending(..) => match &one.checked {
                 Some(Err(why)) => (State::Setup, why.clone()),
                 Some(Ok(words)) => (State::Ready, words.clone()),

@@ -4,7 +4,7 @@
     {
       "id": "agents",
       "name": "Agents",
-      "about": "Your coding agents: what they ask, what they do and what they said",
+      "about": "Check agent activity, answer requests and read conversations",
       "icon": "sparkle",
       "version": "1.0.0",
       "author": "Project Graphite",

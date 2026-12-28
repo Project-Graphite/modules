@@ -1,19 +1,19 @@
 {
   "name": "Agents",
-  "about": "Your coding agents: what they ask, what they do and what they said",
-  "version": "1.0.0",
+  "about": "Check agent activity, answer requests and read conversations",
+  "version": "1.1.0",
   "author": "Project Graphite",
   "homepage": "https://github.com/Project-Graphite/modules/tree/main/mods/agents",
   "get": "https://github.com/Project-Graphite/beacon/releases/latest",
-  "help": "Needs Beacon or Lattice on this PC. For Lattice, switch on Slate or Duet there under Customise > Mods.",
+  "help": "Requires Beacon or Lattice on this PC. In Lattice, enable Slate or Duet under Customise > Mods.",
   "icon": "sparkle",
   "run": "graphite-agents.exe",
   "settings": [
     { "key": "finished", "title": "Tell me when an agent finishes", "ask": "switch" }
   ],
   "widgets": [
-    { "id": "sessions", "name": "Agents", "about": "Every agent, with what needs you first", "icon": "sparkle", "page": true, "width": 4, "height": 4 },
-    { "id": "waiting", "name": "Waiting agents", "about": "What waits for you and how many work", "icon": "bell", "width": 4, "height": 2 }
+    { "id": "sessions", "name": "Agents", "about": "Agents needing your input come first", "icon": "sparkle", "page": true, "width": 4, "height": 4 },
+    { "id": "waiting", "name": "Waiting agents", "about": "Pending requests and working agents", "icon": "bell", "width": 4, "height": 2 }
   ],
   "offers": {
     "topics": [{ "id": "sessions", "about": "Your agents: title, folder, state and whether one waits for you" }],

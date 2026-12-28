@@ -31,16 +31,12 @@ pub struct Entry {
 impl Entry {
     pub fn read(value: Value) -> Result<Self, String> {
         let Value::Object(raw) = value else {
-            return Err("An entry of the catalogue is not an object".to_owned());
+            return Err("A catalogue entry must be an object".to_owned());
         };
         let id = text(&raw, "id").to_owned();
         let sha256 = text(&raw, "sha256").to_owned();
         let size = raw.get("size").and_then(Value::as_u64);
-        let wrong = |what: &str| {
-            Err(format!(
-                "The entry {id} of the catalogue has no right {what}"
-            ))
-        };
+        let wrong = |what: &str| Err(format!("Missing or invalid {what} in catalogue entry {id}"));
         if !plain(&id) {
             return wrong("id");
         }
@@ -112,7 +108,7 @@ impl Getting {
 }
 
 fn entries_of(value: Value) -> Result<(Vec<Entry>, Vec<String>), String> {
-    let unread = || "The catalogue cannot be read".to_owned();
+    let unread = || "Couldn't read catalogue".to_owned();
     match value["format"].as_u64() {
         Some(1) => {}
         Some(_) => return Err("The catalogue is for newer apps. Update this app".to_owned()),
@@ -125,7 +121,7 @@ fn entries_of(value: Value) -> Result<(Vec<Entry>, Vec<String>), String> {
     for one in all {
         match Entry::read(one) {
             Ok(entry) if entries.iter().any(|other| other.id == entry.id) => {
-                problems.push(format!("The catalogue has {} twice", entry.id));
+                problems.push(format!("Duplicate catalogue entry: {}", entry.id));
             }
             Ok(entry) => entries.push(entry),
             Err(why) => problems.push(why),
@@ -268,13 +264,13 @@ impl Core {
                 None => web.page(&address).and_then(|page| {
                     entries_of(
                         serde_json::from_slice(&page)
-                            .map_err(|_| "The catalogue cannot be read".to_owned())?,
+                            .map_err(|_| "Couldn't read catalogue".to_owned())?,
                     )
                 }),
             };
             let entries = read.map(|(entries, mut problems)| {
                 if let Err(error) = keep(&store, &source, &address, &entries) {
-                    problems.push(format!("The catalogue was not kept: {error}"));
+                    problems.push(format!("Couldn't cache catalogue: {error}"));
                 }
                 for problem in problems {
                     inbox.put(Message::Problem(problem));
@@ -343,7 +339,7 @@ impl Core {
                 let taken = one.filter(|_| own.is_none()).map(|one| {
                     if Self::is_personal(one) {
                         format!(
-                            "Your own mod {} has this name. Remove its folder first",
+                            "Your own mod {} uses the same name. Remove its folder first",
                             entry.id
                         )
                     } else {
@@ -372,7 +368,7 @@ impl Core {
 
     pub fn find(&mut self, reply: Option<Value>, link: &str) {
         let Some(repository) = got::repository(link) else {
-            let why = "Paste the address of a repository on GitHub, or owner/name";
+            let why = "Paste a GitHub repository URL or owner/name";
             return self.answer(reply, Err(why.to_owned()));
         };
         let (web, inbox, github) = (
@@ -420,7 +416,10 @@ impl Core {
             None if ticket.is_empty() => {
                 self.answer(reply, Err(format!("{id} is not in the catalogue")));
             }
-            None => self.answer(reply, Err("Look for the repository again first".to_owned())),
+            None => self.answer(
+                reply,
+                Err("Search for the repository again first".to_owned()),
+            ),
         }
     }
 
@@ -428,7 +427,7 @@ impl Core {
         let source = match self.mods.get(id) {
             None => return self.answer(reply, Err(not_there(id))),
             Some(one) if Self::is_personal(one) => {
-                let why = "This mod is your own. Change it in its folder".to_owned();
+                let why = "Your own mod. Change it in its folder".to_owned();
                 return self.answer(reply, Err(why));
             }
             Some(one) => one.place.source.clone(),

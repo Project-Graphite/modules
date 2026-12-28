@@ -45,10 +45,12 @@ impl Host {
         heard: impl Fn(Event) + Send + Sync + 'static,
     ) -> Result<Self, String> {
         if !plain(&app.id) {
-            return Err("The app needs an id in small letters, digits and hyphens".to_owned());
+            return Err(
+                "The app id must contain only lowercase letters, digits and hyphens".to_owned(),
+            );
         }
         let store =
-            Store::new(root).map_err(|error| format!("The mods folder cannot be used: {error}"))?;
+            Store::new(root).map_err(|error| format!("Mods folder unavailable: {error}"))?;
         let inbox = Arc::new(Inbox::new(app.limits.unread));
         let outbox = Arc::new(Outbox::new(app.limits.unread));
         let core = Core::new(app, store, is_moved, inbox.clone(), outbox.clone());
@@ -136,5 +138,5 @@ pub fn leave(root: Option<PathBuf>, app: &str) -> Result<Vec<String>, String> {
             _ => {}
         }
     }
-    Err("The host stopped before it was done".to_owned())
+    Err("The mods host stopped before finishing".to_owned())
 }

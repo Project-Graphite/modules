@@ -74,7 +74,7 @@ impl Trial {
             request["mod"] = self.id.clone().into();
         }
         if !self.host.send_json(&request.to_string()) {
-            eprintln!("That is not a request");
+            eprintln!("Invalid request");
             self.open -= 1;
         }
     }
@@ -125,7 +125,7 @@ impl Trial {
             Event::Do { id, .. } | Event::Read { id, .. } => {
                 self.questions.push_back(id);
                 println!("asks    {}", json!(event));
-                println!("        Answer with done or fail");
+                println!("        Reply with 'done <json>' or 'fail <reason>'");
             }
             Event::View { place, view, .. } => {
                 println!("shows   {} {view}", json!(place));
@@ -195,11 +195,11 @@ impl Trial {
                         error: (word == "fail").then(|| rest.to_owned()),
                     });
                 }
-                None => println!("It asked for nothing"),
+                None => println!("No requests received"),
             },
             _ if line.starts_with('{') => match serde_json::from_str::<Map<String, Value>>(line) {
                 Ok(request) => self.ask(request.into()),
-                Err(why) => println!("That is not JSON: {why}"),
+                Err(why) => println!("Invalid JSON: {why}"),
             },
             _ => println!("{HELP}"),
         }
@@ -208,7 +208,7 @@ impl Trial {
 
 pub fn run(folder: &Path) -> Result<(), String> {
     let folder = std::path::absolute(folder)
-        .map_err(|error| format!("{} cannot be read: {error}", folder.display()))?;
+        .map_err(|error| format!("Couldn't read {}: {error}", folder.display()))?;
     let one = Manifest::read(&folder)?;
     let id = folder
         .file_name()

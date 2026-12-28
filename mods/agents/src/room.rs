@@ -374,7 +374,7 @@ impl Room {
                 self.say(&board, text("session"), text("text"))?;
                 Ok(Value::Null)
             }
-            _ => Err("Agents can't do that.".to_owned()),
+            _ => Err("Action not supported by Agents.".to_owned()),
         }
     }
 }

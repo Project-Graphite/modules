@@ -109,7 +109,7 @@ impl Projects {
         if let Err(error) = fs::write(&draft, json!({"folders": self.known}).to_string())
             .and_then(|()| fs::rename(&draft, &self.file))
         {
-            eprintln!("The folders were not kept: {error}");
+            eprintln!("Folders not kept: {error}");
         }
     }
 }

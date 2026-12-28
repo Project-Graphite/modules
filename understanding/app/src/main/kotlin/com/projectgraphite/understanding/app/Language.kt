@@ -69,7 +69,7 @@ class Language(private val context: Context) : Talker, AutoCloseable {
         while (!ready()) {
             if (!started.isAlive || SystemClock.elapsedRealtime() - asked > STARTING_MS) {
                 stop()
-                throw IOException("The language model did not start: ${log.readLines().lastOrNull()}")
+                throw IOException("Failed to start the language model: ${log.readLines().lastOrNull()}")
             }
             Thread.sleep(LOOK_AGAIN_MS)
         }
@@ -89,7 +89,7 @@ class Language(private val context: Context) : Talker, AutoCloseable {
         context.filesDir.listFiles { file -> file.name.endsWith(MODEL) }.orEmpty().forEach(File::delete)
         val part = File(context.filesDir, "$MODEL.part")
         context.assets.open(MODEL).use { from -> part.outputStream().use(from::copyTo) }
-        check(part.renameTo(model)) { "The language model could not be put in place" }
+        check(part.renameTo(model)) { "Couldn't extract language model" }
         return model
     }
 }

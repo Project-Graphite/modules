@@ -14,8 +14,8 @@ use ureq::http::{Response, header};
 use ureq::tls::TlsConfig;
 use ureq::{Agent, Body};
 
-pub const OFFLINE: &str = "Check the internet connection";
-pub const NOTHING: &str = "Nothing is there";
+pub const OFFLINE: &str = "Check your internet connection";
+pub const NOTHING: &str = "Not found (404)";
 
 pub struct Wanted {
     pub name: String,
@@ -79,9 +79,7 @@ impl Web {
         let mut address = address.to_owned();
         for _ in 0..=self.limits.redirects {
             if !secure(&address) {
-                return Err(format!(
-                    "{address} does not start with https://, so it is not read"
-                ));
+                return Err(format!("{address} must use https://"));
             }
             let mut call = self.agent().get(&address);
             if let Some(from) = range {
@@ -95,7 +93,7 @@ impl Web {
                 .headers()
                 .get(header::LOCATION)
                 .and_then(|next| next.to_str().ok())
-                .ok_or("The address leads nowhere")?;
+                .ok_or("Invalid redirect destination")?;
             address = match next.strip_prefix('/') {
                 Some(path) => {
                     let origin = address.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
@@ -104,7 +102,7 @@ impl Web {
                 None => next.to_owned(),
             };
         }
-        Err("The address leads from one place to the next and never ends".to_owned())
+        Err("Too many redirects. Check the URL".to_owned())
     }
 
     pub fn page(&self, address: &str) -> Result<Vec<u8>, String> {
@@ -117,9 +115,7 @@ impl Web {
                 .read_to_vec()
                 .map_err(|_| OFFLINE.to_owned()),
             404 => Err(NOTHING.to_owned()),
-            403 | 429 => {
-                Err("The site takes no more questions for now. Try again in an hour".to_owned())
-            }
+            403 | 429 => Err("The site refused the request. Try again in an hour".to_owned()),
             code => Err(format!("The site answered {code}")),
         }
     }
@@ -188,7 +184,7 @@ impl Web {
         told: impl Fn(u64) -> bool,
     ) -> Result<(), String> {
         let mut file = File::create_new(place)
-            .map_err(|error| format!("{} was not saved: {error}", wanted.name))?;
+            .map_err(|error| format!("Couldn't save {}: {error}", wanted.name))?;
         let (mut sum, mut done, mut tries, mut pause) =
             (Sum::default(), 0, 0, self.limits.pause_first);
         loop {
@@ -203,7 +199,7 @@ impl Web {
             }
             tries += 1;
             if tries >= self.limits.tries {
-                return Err(format!("{} could not be fetched. {OFFLINE}", wanted.name));
+                return Err(format!("Couldn't download {}. {OFFLINE}", wanted.name));
             }
             thread::sleep(time(pause));
             pause = (pause * 2).min(self.limits.pause_longest);
@@ -243,7 +239,7 @@ impl Silent {
     pub fn words(&self, name: &str) -> String {
         match self {
             Self::Away => format!("{name} is not running"),
-            Self::Old => format!("Update {name}. This version does not answer the mod"),
+            Self::Old => format!("Update {name}. Current version doesn't support the mod"),
             Self::Told(why) => format!("{name} {why}"),
         }
     }

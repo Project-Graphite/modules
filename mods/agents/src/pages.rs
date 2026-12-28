@@ -156,7 +156,7 @@ pub fn sessions(board: &Board, now: u64) -> Value {
     json!({
         "title": "Agents",
         "note": board.note,
-        "empty": "No sessions. Start an agent on your PC and it appears here.",
+        "empty": "Start an agent on your PC to see it here.",
         "rows": rows,
         "buttons": buttons,
         "now": is_busy(board),
@@ -201,7 +201,7 @@ pub fn waiting(board: &Board) -> Value {
     json!({
         "title": "Waiting agents",
         "note": (working > 0).then(|| format!("{working} working")),
-        "empty": "Nothing waits for you.",
+        "empty": "No pending requests.",
         "rows": rows,
         "now": is_busy(board),
     })
@@ -215,7 +215,7 @@ pub fn new_agent(board: &Board) -> Value {
     if !can_start(board) {
         return json!({
             "title": "New agent",
-            "problem": "Can't start an agent now. Your PC needs an agent or Lattice, used at least once.",
+            "problem": "No agent or recent project available. Run an agent in a project on your PC first.",
         });
     }
     let mut rows = Vec::new();
@@ -237,9 +237,7 @@ pub fn new_agent(board: &Board) -> Value {
         .iter()
         .map(|folder| json!({"id": folder, "title": folder_name(folder), "sub": folder}))
         .collect::<Vec<_>>();
-    rows.push(
-        json!({"id": "head/folder", "head": "Folder", "note": "Projects your agents used lately"}),
-    );
+    rows.push(json!({"id": "head/folder", "head": "Folder", "note": "Recent projects"}));
     rows.push(json!({
         "id": "folder",
         "choose": {"id": "folder", "from": from},

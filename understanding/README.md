@@ -1,17 +1,20 @@
 # Understanding
 
-Small models that tell any program what a sentence or a picture means. They run on an Android device, and an old tablet is enough. Nothing leaves it.
+Understanding analyses text and pictures locally on an Android device. It can run on an older tablet.
 
-You write a few examples of what people say, and it learns your commands from them on the device in under a minute. “This one is boring, move on” is then your command `next`, although nobody wrote that sentence down. When a program can do hundreds of things, describe them as [skills](#skills): a small language model then follows a conversation, such as “make that two hours”, and does two things at once. For pictures it knows 80 everyday things from the start, and answers questions that you describe in words or show it.
+Teach commands with a few examples. In under a minute, the device can learn to match new phrases like “This one is boring, move on” to `next`.
+
+- For larger command sets, [skills](#skills) support follow-ups like “make that two hours” and two requests at once.
+- For pictures, the app recognises 80 common objects and accepts questions defined with words or examples.
 
 It has two parts:
 
-- **app**, an Android app that answers over HTTP on the device, so another app, a script or a server can use it. Its own screen only shows what it knows and lets you try a sentence.
-- **core**, the same as a Kotlin library, for an Android app or a program on a PC that wants it inside.
+- **app** provides an HTTP interface on Android for apps, scripts and servers. Its screen lists what it has learned and lets you try a sentence.
+- **core** is a Kotlin library for embedding the same functionality in an Android app or a PC program.
 
 ## What it does not do
 
-It hears nothing and opens no camera. You give it text and pictures, and it gives back what they mean. Doing something about it stays with you. It does not write or talk either: it chooses between what you taught it.
+You supply text or pictures. Understanding selects from the options you taught it and leaves the action to your app. It does not use the microphone or camera, generate replies or speak.
 
 ## Use the app
 
@@ -43,9 +46,12 @@ Content-Type: application/json
 }
 ```
 
-A word in braces is a value to pick out of the sentence. `values` holds a few examples of each and is only for learning: other apps are found too. `number`, `time`, `clock` and `text` need none. `nothing` holds sentences that must start no command; 210 everyday ones are always there.
+Words in braces mark values to extract. Use `values` for training examples. The model can recognise other app names too.
 
-The answer is `{"stamp": "…", "ready": false}`, and learning goes on in the background. Sending the same again costs nothing, so a program can do it at every start.
+- `number`, `time`, `clock` and `text` need no examples.
+- `nothing` lists sentences that should trigger no command. It already includes 210 everyday examples.
+
+The response is `{"stamp": "…", "ready": false}` while training continues in the background. You can send the same examples at startup without retraining.
 
 ```http
 POST /commands/player
@@ -148,9 +154,11 @@ Content-Type: application/json
 
 ### Who may ask
 
-Only programs on the same device, and no web page: a request with an `Origin` is refused. Any app on the device can ask, so do not teach it secrets. **Answer other devices on this network** in the app lets others in with a key, sent as `Authorization: Bearer <key>`. That way is not encrypted, so use it only in a network you trust.
+By default, any app on this device can send requests. Never teach it secrets. Requests with an `Origin` header, including requests from web pages that send one, are rejected.
 
-## How good it is
+**Answer other devices on this network** allows access with a key sent as `Authorization: Bearer <key>`. The connection is unencrypted. Enable it only on a trusted network.
+
+## Benchmarks
 
 Measured with the 57 voice commands of [Slate](https://github.com/Project-Graphite/slate), each with about 26 examples. The test is 228 commands and 80 other sentences, written by an AI agent that had seen only the list of commands, none of the examples.
 
@@ -162,7 +170,7 @@ Measured with the 57 voice commands of [Slate](https://github.com/Project-Graphi
 | Of the 80 other sentences, started from 0.7 up | 5 |
 | Values picked out exactly | 44 of 51 |
 
-Skills were measured with the 950 of Slate, about 660 things to do and 290 to tell. The test is 450 requests that agents wrote from a description of each skill, without having seen its examples: single wishes, questions, two things at once, follow-ups such as “a bit more”, and sentences that want nothing.
+The test covered Slate's 950 skills, about 660 actions and 290 queries. Agents wrote 450 requests from skill descriptions without seeing the examples. These included single and paired requests, questions, follow-ups like “a bit more” and sentences requiring no action.
 
 | | |
 | --- | --- |
@@ -170,7 +178,7 @@ Skills were measured with the 950 of Slate, about 660 things to do and 290 to te
 | With every value right too | 384 of 450 |
 | Acted on from 0.6 up | 334 right, 39 wrong in a skill or a value |
 
-Follow-ups are the hardest, 40 of 60, and a sentence that wants nothing still starts something in 8 of 50. So show what was understood, and offer a way back.
+Show the recognised request and offer an undo option. The model handled 40 of 60 follow-ups correctly and triggered an action for 8 of 50 requests that needed none.
 
 It is weak at “don't”: “actually don't turn off the computer” looks much like its opposite. Ask before anything that cannot be undone.
 
@@ -192,8 +200,8 @@ On a Galaxy Tab A7 with a Snapdragon 662 and 3 GB of memory, while another app u
 
 ## How it works
 
-- **Sentences:** all-MiniLM-L6-v2 turns a sentence into numbers. A small layer on top, together with the words themselves, chooses the command, and another one marks the words of a value. Only these small layers are learned, which is why a tablet can do it.
-- **Skills:** the sentence model finds the few likeliest skills. When one is far ahead and needs no value, that is the answer. Otherwise LFM2.5-350M, trained further for this, picks from them and fills in the values. A grammar leaves it no other answer than a number of the list and words that were said. It runs in a process of its own, so its memory is free again when it rests.
+- **Sentences:** all-MiniLM-L6-v2 converts text to numbers. One small layer uses those numbers and the words to select a command. Another identifies values. The tablet trains only these layers.
+- **Skills:** the sentence model shortlists skills. It returns a clear winner directly if no values are needed. Otherwise, a fine-tuned LFM2.5-350M selects a skill and extracts values. A grammar limits the output to listed numbers and words from the request. A separate process releases memory when idle.
 - **Things:** D-FINE nano, at 416 pixels.
 - **Questions:** TinyCLIP compares the picture with your sentences and with the pictures you showed.
 
@@ -206,7 +214,9 @@ The picture models load with the first picture and close after five minutes with
 .\gradlew.bat :app:assembleRelease -PdebugKey
 ```
 
-The first run downloads the models named in [models.txt](models.txt), 345 MB, and the parts of llama.cpp named in [engine.txt](engine.txt), and checks each against its hash. They are not in this repository. The same release has the sentence model for llama.cpp too, `words.gguf`, which the Assistant mod of [Slate](https://github.com/Project-Graphite/slate) uses on a PC. `-PdebugKey` signs with your own debug key; without it the build takes the key from `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+The first run downloads the models in [models.txt](models.txt) (345 MB) and llama.cpp components in [engine.txt](engine.txt), then verifies each hash. The release also includes `words.gguf`, the llama.cpp sentence model used by the [Slate](https://github.com/Project-Graphite/slate) Assistant mod on PC.
+
+Use `-PdebugKey` to sign with your debug key. Otherwise, the build uses `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 
 To see how well your own commands work, write sentences you did not teach, one per line, as `next|skip that one` or `open|start paint for me=app:paint`, and `-|a sentence that means nothing`:
 

@@ -13,11 +13,9 @@ fn message_in(text: &str) -> Result<&str, String> {
     if text.trim().is_empty() {
         Err("Write a message first")
     } else if text.trim_start().starts_with('!') {
-        Err("A message that starts with ! would run as a command")
+        Err("Remove the leading ! to send as a message instead of a command")
     } else if text.chars().count() > LONGEST_MESSAGE {
-        return Err(format!(
-            "A message can be at most {LONGEST_MESSAGE} characters"
-        ));
+        return Err(format!("Message limit: {LONGEST_MESSAGE} characters"));
     } else {
         Ok(text)
     }
@@ -52,8 +50,8 @@ pub fn answers(request: &Request, with: &Value, chosen: &Value) -> Option<Map<St
 
 fn opened(result: io::Result<()>) -> Result<(), Refusal> {
     result.map_err(|error| {
-        eprintln!("An agent could not be opened: {error}");
-        "Your PC couldn't open the agent.".into()
+        eprintln!("Couldn't open an agent: {error}");
+        "Couldn't launch agent on your PC.".into()
     })
 }
 
@@ -120,7 +118,7 @@ impl Room {
                 self.begin(board, chosen, text)?;
                 "Started on your PC"
             }
-            _ => return Err("Agents can't do that.".to_owned()),
+            _ => return Err("Action not supported by Agents.".to_owned()),
         };
         Ok(json!({"say": done, "close": true}))
     }
@@ -141,11 +139,11 @@ impl Room {
             ("answer", "question") => {
                 let answers = answers(request, with, chosen)
                     .filter(|answers| !answers.is_empty())
-                    .ok_or("Choose an answer to every question first")?;
+                    .ok_or("Answer every question first")?;
                 (json!({"type": "answer", "answers": answers}), "Answered")
             }
             ("allow", "question") | ("answer", _) => {
-                return Err("Beacon didn't allow that.".to_owned());
+                return Err("Not allowed by Beacon".to_owned());
             }
             (act, kind) => (
                 json!({"type": act}),

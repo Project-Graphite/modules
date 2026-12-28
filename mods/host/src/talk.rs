@@ -294,7 +294,7 @@ impl Core {
                     Run::Held(again(self))
                 }
                 End::NotStarted(reason) => {
-                    why = format!("{name} could not be started: {reason}");
+                    why = format!("{name} not started: {reason}");
                     self.log_of(id, &why);
                     Run::Paused(again(self))
                 }
@@ -549,12 +549,7 @@ impl Core {
                 self.under_way.insert(name.clone(), vec![reply]);
                 self.ask(id, "press", rest, To::Kept(name));
             }
-            Err(error) => self.answer(
-                reply,
-                Err(format!(
-                    "Nothing was sent, because it could not be written down: {error}"
-                )),
-            ),
+            Err(error) => self.answer(reply, Err(format!("Nothing sent; write failed: {error}"))),
         }
     }
 
@@ -570,9 +565,7 @@ impl Core {
             Outcome::Unreached(why) => (sent.forget(name), Err(why)),
         };
         if let Err(error) = written {
-            self.log(format!(
-                "The answer to a kept text was not written down: {error}"
-            ));
+            self.log(format!("Answer to kept text not written: {error}"));
         }
         for reply in self.under_way.remove(name).unwrap_or_default() {
             self.answer(reply, answer.clone());
@@ -646,9 +639,7 @@ impl Core {
         let (Some(web), true, Ok(manifest)) = (one.web.clone(), one.is_on(), &one.manifest) else {
             return self.answer(
                 reply,
-                Err(format!(
-                    "{name} is no app that answers here, or it is switched off"
-                )),
+                Err(format!("{name} doesn't answer here or is switched off")),
             );
         };
         let is_named = !path.is_empty()

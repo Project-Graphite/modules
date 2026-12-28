@@ -8,7 +8,7 @@ use crate::pages::state_words;
 use crate::words::{clip, first_line, joined};
 use serde_json::{Value, json};
 
-const PART: &str = "This isn't all it wants to do. Beacon on your PC shows the rest.";
+const PART: &str = "Some details are missing here. Review the full request in Beacon on your PC.";
 
 fn asks(request: &Request) -> &'static str {
     match request.kind.as_str() {
@@ -75,8 +75,7 @@ fn decisions(request: &Request, agent: &str) -> Vec<Value> {
     allow["strong"] = true.into();
     let mut stop = button("Deny and stop", request, "deny_and_stop");
     stop["danger"] = true.into();
-    stop["confirm"] =
-        format!("Deny and stop {agent}? It gets a no and stops its current turn.").into();
+    stop["confirm"] = format!("Deny and stop {agent}? Ends the current turn.").into();
     vec![allow, button(no, request, "deny"), stop]
 }
 
@@ -94,7 +93,7 @@ fn body(request: &Request, is_whole: bool) -> Vec<Value> {
                     .map(|option| json!({"id": option, "title": plain(option)}))
                     .collect::<Vec<_>>();
                 let many = question.many.then(
-                    || json!({"id": format!("{id}/{at}/any"), "text": "Choose any", "as": "quiet"}),
+                    || json!({"id": format!("{id}/{at}/any"), "text": "Select all that apply", "as": "quiet"}),
                 );
                 [json!({"id": format!("{id}/{at}"), "text": question.text, "as": "markdown"})]
                     .into_iter()
@@ -172,7 +171,7 @@ pub fn rows(board: &Board, request: &Request, is_inside: bool) -> Vec<Value> {
         "id": format!("{id}/decide"),
         "title": match request.kind.as_str() {
             "question" => "Your answer",
-            "plan" => "Approve this plan?",
+            "plan" => "Approve plan?",
             _ => "Allow this?",
         },
         "buttons": decisions(request, agent),

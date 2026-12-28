@@ -133,7 +133,7 @@ impl Link {
             Away::Missing => format!("{} isn't installed on your PC.", self.name),
             Away::Closed => format!("{} isn't running on your PC.", self.name),
             Away::Newer => format!(
-                "Your PC has a newer {} than Agents understands. Update Agents.",
+                "Update Agents to support the newer {} on your PC.",
                 self.name
             ),
         }
@@ -152,13 +152,18 @@ impl Link {
             .write(format!("{request}\n").as_bytes(), end)
             .and_then(|()| pipe.line(end))
             .and_then(|line| Ok(serde_json::from_slice::<Value>(&line)?))
-            .map_err(|_| format!("{} didn't answer. It may still have got this.", self.name))?;
+            .map_err(|_| {
+                format!(
+                    "{} did not respond. Check the request status before retrying.",
+                    self.name
+                )
+            })?;
         if reply["ok"] == true {
             Ok(reply)
         } else {
             Err(reply["error"]
                 .as_str()
-                .unwrap_or("That didn't go through.")
+                .unwrap_or("The request failed.")
                 .into())
         }
     }

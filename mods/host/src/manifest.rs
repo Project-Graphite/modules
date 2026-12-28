@@ -584,7 +584,7 @@ impl Manifest {
 
     pub fn read(folder: &Path) -> Result<Self, String> {
         let read = fs::read_to_string(folder.join(FILE))
-            .map_err(|error| format!("{FILE} cannot be read: {error}"))
+            .map_err(|error| format!("Couldn't read {FILE}: {error}"))
             .and_then(|text| Self::parse(&text).map_err(|why| format!("{FILE}: {why}")))?;
         if read.is_program() && !folder.join(&read.run).is_file() {
             return Err(format!(
