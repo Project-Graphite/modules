@@ -111,7 +111,7 @@ fn entries_of(value: Value) -> Result<(Vec<Entry>, Vec<String>), String> {
     let unread = || "Couldn't read catalogue".to_owned();
     match value["format"].as_u64() {
         Some(1) => {}
-        Some(_) => return Err("The catalogue is for newer apps. Update this app".to_owned()),
+        Some(_) => return Err("The catalogue needs a newer app. Update this app".to_owned()),
         None => return Err(unread()),
     }
     let Some(Value::Array(all)) = value.get("mods").cloned() else {
@@ -344,7 +344,7 @@ impl Core {
                         )
                     } else {
                         format!(
-                            "Another mod with this name is here, from {}. This one takes its place",
+                            "Replaces the mod with the same name from {}",
                             one.place.source
                         )
                     }
@@ -441,7 +441,7 @@ impl Core {
                 getting.stop();
                 Ok(json(&()))
             }
-            None => Err(format!("{id} is not on its way")),
+            None => Err(format!("{id} is not downloading")),
         };
         self.answer(reply, answer);
     }
@@ -450,7 +450,7 @@ impl Core {
         let name = &entry.name;
         let there = self.mods.get(&entry.id).filter(|one| !one.is_gone);
         let why = if self.getting.contains_key(&entry.id) {
-            Some(format!("{name} is on its way already"))
+            Some(format!("{name} is already downloading"))
         } else {
             there.and_then(|one| {
                 if one.place.source == PERSONAL {
@@ -653,7 +653,7 @@ impl Core {
                 };
                 Listed {
                     id: id.clone(),
-                    words: format!("{name} is now a mod. Getting it"),
+                    words: format!("{name} is now a mod. Installing it"),
                     name,
                     icon: entry
                         .map(|one| text(&one.raw, "icon").to_owned())

@@ -47,7 +47,7 @@ class DoorTest {
 
     @Test
     fun aHugeBodyIsRefused() = Door(port, null, ::echo).use {
-        assertEquals("413 {\"problem\":\"Too large\"}", say("POST /look HTTP/1.1\r\nHost: localhost\r\nContent-Length: 999999999\r\n\r\n").single())
+        assertEquals("413 {\"problem\":\"Request body too large\"}", say("POST /look HTTP/1.1\r\nHost: localhost\r\nContent-Length: 999999999\r\n\r\n").single())
     }
 
     private fun echo(request: Request) = with(request) { Reply(200, "$method $path $asked $kind ${body.size}") }

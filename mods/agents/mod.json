@@ -16,7 +16,7 @@
     { "id": "waiting", "name": "Waiting agents", "about": "Pending requests and working agents", "icon": "bell", "width": 4, "height": 2 }
   ],
   "offers": {
-    "topics": [{ "id": "sessions", "about": "Your agents: title, folder, state and whether one waits for you" }],
+    "topics": [{ "id": "sessions", "about": "Your agents: title, folder, state and pending requests" }],
     "acts": [{ "id": "message", "about": "send messages to your agents" }]
   }
 }

@@ -39,10 +39,10 @@ fn a_program_that_crashes_is_started_again_after_longer_and_longer_pauses() {
         assert!((least..least + 700).contains(pause), "{pauses:?}");
     }
     let one = desk.state("dice", "trouble");
-    assert_eq!(one["words"], "Dice stopped. It is started again by itself");
+    assert_eq!(one["words"], "Dice stopped. It will restart automatically");
     assert_eq!(
         desk.press("dice", json!({})),
-        Err("Dice stopped. It is started again by itself".to_owned())
+        Err("Dice stopped. It will restart automatically".to_owned())
     );
     desk.ok(json!({"do": "turn", "mod": "dice", "on": false}));
     desk.wait("what is left", |event| {
@@ -78,12 +78,7 @@ fn a_program_that_never_answers_is_given_up() {
     desk.ok(json!({"do": "turn", "mod": "rock", "on": false}));
     let said = desk.wait("what is left", |event| event["e"] == "said");
     assert_eq!(said["bad"], true);
-    assert!(
-        said["text"]
-            .as_str()
-            .unwrap()
-            .contains("may still be there")
-    );
+    assert!(said["text"].as_str().unwrap().contains("may remain"));
     desk.close();
     assert!(began.elapsed() < Duration::from_secs(5));
 }
@@ -198,7 +193,7 @@ fn a_line_that_is_too_long_or_no_message_goes_to_the_log() {
         Ok(json!(1))
     );
     desk.wait("the long line", |event| {
-        event["text"] == "dice: said a line that is too long"
+        event["text"] == "dice: sent a line over the size limit"
     });
     desk.wait("the cut line", |event| event["text"] == "dice: 0123456789");
     assert_eq!(
@@ -208,11 +203,11 @@ fn a_line_that_is_too_long_or_no_message_goes_to_the_log() {
     desk.wait("the wrong line", |event| {
         event["text"]
             .as_str()
-            .is_some_and(|text| text.contains("not a message"))
+            .is_some_and(|text| text.contains("sent an invalid message"))
     });
     assert_eq!(
         desk.press("dice", json!({"say": "x".repeat(20_000)})),
-        Err("That is too long".to_owned())
+        Err("Too long".to_owned())
     );
 }
 

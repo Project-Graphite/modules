@@ -73,7 +73,7 @@ fn notice(session: &Session, at: u64) -> Value {
     json!({
         "id": format!("ended/{}/{at}", session.own()),
         "title": match session.state.as_str() {
-            "error" => format!("{name} stopped on an error"),
+            "error" => format!("{name} stopped with an error"),
             "stalled" => format!("{name} seems stuck"),
             _ => format!("{name} finished"),
         },

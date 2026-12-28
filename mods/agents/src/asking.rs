@@ -107,7 +107,7 @@ fn body(request: &Request, is_whole: bool) -> Vec<Value> {
         kind => {
             let (text, look, more, (lines, characters)) = if kind == "plan" {
                 let most = (PLAN_LINES, LONGEST_PREVIEW);
-                (&request.plan, "markdown", "Read the whole plan", most)
+                (&request.plan, "markdown", "Show full plan", most)
             } else {
                 let most = (PREVIEW_LINES, PREVIEW_CHARACTERS);
                 (&request.preview, "code", "Show all", most)
@@ -172,7 +172,7 @@ pub fn rows(board: &Board, request: &Request, is_inside: bool) -> Vec<Value> {
         "title": match request.kind.as_str() {
             "question" => "Your answer",
             "plan" => "Approve plan?",
-            _ => "Allow this?",
+            _ => "Allow?",
         },
         "buttons": decisions(request, agent),
     }));

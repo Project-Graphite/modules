@@ -158,7 +158,7 @@ impl Outbox {
             }
             let text = match std::mem::take(&mut told.left_out) {
                 0 => text,
-                lines => format!("{text} ({lines} lines before this one were left out)"),
+                lines => format!("{text} ({lines} earlier lines left out)"),
             };
             told.events.push_back(Event::Log { text });
         } else {
@@ -271,7 +271,7 @@ mod tests {
                 r#"{"e":"view","mod":"dice","widget":"b","view":1}"#,
                 r#"{"e":"view","mod":"dice","widget":"a","view":2}"#,
                 r#"{"e":"log","text":"0"}"#,
-                r#"{"e":"log","text":"last (4 lines before this one were left out)"}"#,
+                r#"{"e":"log","text":"last (4 earlier lines left out)"}"#,
             ]
         );
     }

@@ -27,7 +27,7 @@ fn fits(manifest: &Manifest, entry: &Entry) -> Result<(), String> {
     }
     if numbers(&entry.version).is_some() && manifest.version != entry.version {
         return Err(format!(
-            "{name} was not added: the file has version {} and not {}",
+            "Couldn't add {name}. Found version {}, expected {}",
             manifest.version, entry.version
         ));
     }
@@ -55,7 +55,7 @@ fn fits(manifest: &Manifest, entry: &Entry) -> Result<(), String> {
     match extra {
         None => Ok(()),
         Some(extra) => Err(format!(
-            "{name} was not added: it asks for more than the catalogue says ({extra})"
+            "Couldn't add {name}. It asks for more than the catalogue lists ({extra})"
         )),
     }
 }
@@ -138,7 +138,7 @@ pub fn own(id: &str) -> String {
 }
 
 pub fn taken(from: &str) -> String {
-    format!("Another mod with this name is here, from {from}. Say that this one takes its place")
+    format!("A mod with the same name from {from} is installed. Confirm to replace it")
 }
 
 pub fn repository(link: &str) -> Option<(String, String)> {
@@ -189,7 +189,7 @@ pub fn newest(web: &Web, github: &str, (owner, name): &(String, String)) -> Resu
     let sha256 = asset["digest"]
         .as_str()
         .and_then(|digest| digest.strip_prefix("sha256:"))
-        .ok_or("GitHub does not say what the file has to be, so it is not used")?;
+        .ok_or("GitHub gave no SHA-256 checksum, so the file can't be verified and was not used")?;
     let tag = release["tag_name"].as_str().unwrap_or_default();
     Entry::read(json!({
         "id": id,

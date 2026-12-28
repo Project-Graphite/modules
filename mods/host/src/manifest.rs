@@ -34,7 +34,7 @@ const TOP: [&str; 24] = [
     "offers",
 ];
 const EXTRAS: &str = "for";
-const PLAIN: &str = "has to be its own, in small letters, digits and hyphens";
+const PLAIN: &str = "must be unique, in lowercase letters, digits and hyphens";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Ask {
@@ -181,8 +181,8 @@ impl<'a> Reader<'a> {
         remarks: &'a RefCell<Vec<String>>,
     ) -> Result<Self, String> {
         let object = value.as_object().ok_or_else(|| match at.as_str() {
-            "" => "has to be one object, in { }".to_owned(),
-            at => format!("{at}: has to be an object, in {{ }}"),
+            "" => "must be one object, in { }".to_owned(),
+            at => format!("{at}: must be an object, in {{ }}"),
         })?;
         let reader = Self {
             at,
@@ -195,7 +195,7 @@ impl<'a> Reader<'a> {
         {
             let remark = reader.wrong(
                 field,
-                "is not a field of the standard. It is handed to the app as it is, so check how it is written",
+                "is not a standard field. Check the spelling. It is passed to the app unchanged",
             );
             remarks.borrow_mut().push(remark);
         }
@@ -218,7 +218,7 @@ impl<'a> Reader<'a> {
         match self.object.get(field) {
             None => Ok(String::new()),
             Some(Value::String(text)) => Ok(text.clone()),
-            Some(_) => Err(self.wrong(field, "has to be a text, in quotes")),
+            Some(_) => Err(self.wrong(field, "must be text, in quotes")),
         }
     }
 
@@ -249,7 +249,7 @@ impl<'a> Reader<'a> {
             if address.is_empty() || address.starts_with("https://") {
                 Ok(address)
             } else {
-                Err(self.wrong(field, "has to start with https://"))
+                Err(self.wrong(field, "must start with https://"))
             }
         })
     }
@@ -258,14 +258,14 @@ impl<'a> Reader<'a> {
         match self.object.get(field) {
             None => Ok(false),
             Some(Value::Bool(flag)) => Ok(*flag),
-            Some(_) => Err(self.wrong(field, "has to be true or false")),
+            Some(_) => Err(self.wrong(field, "must be true or false")),
         }
     }
 
     fn number(&self, field: &str) -> Result<(), String> {
         match self.object.get(field) {
             Some(value) if value.as_u64().is_none() => {
-                Err(self.wrong(field, "has to be a whole number"))
+                Err(self.wrong(field, "must be a whole number"))
             }
             _ => Ok(()),
         }
@@ -281,7 +281,7 @@ impl<'a> Reader<'a> {
                         .map(|item| item.as_str().map(str::to_owned))
                         .collect()
                 })
-                .ok_or_else(|| self.wrong(field, "has to be a list of texts, in [ ]"))
+                .ok_or_else(|| self.wrong(field, "must be a list of texts, in [ ]"))
         })
     }
 
@@ -305,7 +305,7 @@ impl<'a> Reader<'a> {
                     )?)
                 })
                 .collect(),
-            Some(_) => Err(self.wrong(field, "has to be a list, in [ ]")),
+            Some(_) => Err(self.wrong(field, "must be a list, in [ ]")),
         }
     }
 
@@ -346,7 +346,7 @@ fn key(key: &Reader, taken: &RefCell<HashSet<String>>) -> Result<(Key, bool), St
     if read.on.is_empty() && !(key.text("title_on")? + &key.text("say")?).is_empty() {
         return Err(key.wrong(
             "on",
-            "is missing. It is the name in the state that says whether the key is on",
+            "is missing. Add the state field that says whether the key is on",
         ));
     }
     Ok((read, key.flag("tile")?))
@@ -373,10 +373,7 @@ fn widget(widget: &Reader, taken: &RefCell<HashSet<String>>) -> Result<String, S
             })
             .then_some(())
             .ok_or_else(|| {
-                filter.wrong(
-                    "choices",
-                    "has to be a list of pairs, [\"value\", \"Name\"]",
-                )
+                filter.wrong("choices", "must be a list of pairs, [\"value\", \"Name\"]")
             })
     })?;
     widget.own_id("id", taken)
@@ -385,7 +382,7 @@ fn widget(widget: &Reader, taken: &RefCell<HashSet<String>>) -> Result<String, S
 fn setting(setting: &Reader, taken: &RefCell<HashSet<String>>) -> Result<Setting, String> {
     let key = setting.needed("key")?;
     if !taken.borrow_mut().insert(key.clone()) {
-        return Err(setting.wrong("key", format!("“{key}” is there twice")));
+        return Err(setting.wrong("key", format!("duplicate key “{key}”")));
     }
     setting.text("hint")?;
     Ok(Setting {
@@ -396,7 +393,7 @@ fn setting(setting: &Reader, taken: &RefCell<HashSet<String>>) -> Result<Setting
             "secret" => Ask::Secret,
             "switch" => Ask::Switch,
             "lines" => Ask::Lines,
-            _ => return Err(setting.wrong("ask", "is text, secret, switch or lines")),
+            _ => return Err(setting.wrong("ask", "must be text, secret, switch or lines")),
         },
         needed: setting.flag("needed")?,
         raw: setting.object.clone(),
@@ -419,7 +416,7 @@ impl Manifest {
         if keys.iter().filter(|(_, tile)| *tile).count() > 1 {
             remarks
                 .borrow_mut()
-                .push("keys: only one key can have tile. The first one counts".to_owned());
+                .push("keys: only one key can have tile. The first is used".to_owned());
         }
         let ids = RefCell::default();
         let widgets = top.list(
@@ -445,7 +442,7 @@ impl Manifest {
         let extras = match top.object.get(EXTRAS) {
             None => Map::new(),
             Some(Value::Object(extras)) => extras.clone(),
-            Some(_) => return Err(top.wrong(EXTRAS, "has to be an object, in { }")),
+            Some(_) => return Err(top.wrong(EXTRAS, "must be an object, in { }")),
         };
         let mut read = Self {
             name: top.needed("name")?,
@@ -463,7 +460,7 @@ impl Manifest {
             only_shown: match top.text("starts")?.as_str() {
                 "" | "on" => false,
                 "shown" => true,
-                _ => return Err(top.wrong("starts", "is on or shown")),
+                _ => return Err(top.wrong("starts", "must be on or shown")),
             },
             once: top.flag("once")?,
             address: top.text("address")?,
@@ -504,7 +501,7 @@ impl Manifest {
         {
             return Err(top.wrong(
                 "platforms",
-                format!("“{other}” is not one. Use windows or linux"),
+                format!("unsupported platform “{other}”. Use windows or linux"),
             ));
         }
         if let Some(need) = self
@@ -512,26 +509,23 @@ impl Manifest {
             .iter()
             .find(|need| !self.reads.contains(need) && !self.does.contains(need))
         {
-            return Err(top.wrong("needs", format!("“{need}” has to be in reads or does too")));
+            return Err(top.wrong("needs", format!("also list “{need}” in reads or does")));
         }
         if self.is_program() {
             if let Some(field) = ["address", "state", "press"]
                 .iter()
                 .find(|field| top.given(field))
             {
-                return Err(top.wrong(
-                    field,
-                    "belongs to an app over HTTP. A mod has run or address, not both",
-                ));
+                return Err(top.wrong(field, "is for HTTP apps. Use run or address, not both"));
             }
             if self.run.contains(['/', '\\', ':']) || self.run == ".." || self.run == "." {
                 return Err(top.wrong(
                     "run",
-                    "is the name of a file in the mod's folder, without a path",
+                    "must be a file name in the mod's folder, without a path",
                 ));
             }
             if self.with.contains(['/', '\\', ':']) {
-                return Err(top.wrong("with", "is the name of a program, without a path"));
+                return Err(top.wrong("with", "must be the name of a program, without a path"));
             }
             return Ok(());
         }
@@ -541,11 +535,11 @@ impl Manifest {
         .iter()
         .find(|field| top.given(field))
         {
-            return Err(top.wrong(field, "needs run, a program"));
+            return Err(top.wrong(field, "requires run"));
         }
         for field in ["arguments", "reads", "does"] {
             if top.given(field) {
-                let remark = top.wrong(field, "does nothing without run, a program");
+                let remark = top.wrong(field, "has no effect without run");
                 top.remarks.borrow_mut().push(remark);
             }
         }
@@ -556,10 +550,10 @@ impl Manifest {
             {
                 Some(field) => Err(top.wrong(
                     field,
-                    "needs run, a program, or address, an app that answers over HTTP",
+                    "requires run (a program) or address (a local HTTP app)",
                 )),
                 None if self.extras.is_empty() => {
-                    Err("run, address or for is missing, so the mod does nothing".to_owned())
+                    Err("specify at least one of run, address or for".to_owned())
                 }
                 None => Ok(()),
             };
@@ -567,17 +561,17 @@ impl Manifest {
         if port(&self.address).is_none() {
             return Err(top.wrong(
                 "address",
-                "has to be http://localhost: and a port. A mod only talks to this PC",
+                "must be http://localhost:<port> or http://127.0.0.1:<port>. Mods only connect to this PC",
             ));
         }
         if !self.keys.is_empty() && self.press.is_empty() {
             return Err(top.wrong(
                 "press",
-                "is missing. It is the path a pressed key is sent to",
+                "is missing. Add the path that receives key presses",
             ));
         }
         if self.state.is_empty() && self.keys.iter().any(|key| !key.on.is_empty()) {
-            return Err(top.wrong("state", "is missing. It is the path that on is read from"));
+            return Err(top.wrong("state", "is missing. Add the path used to read on"));
         }
         Ok(())
     }
@@ -588,7 +582,7 @@ impl Manifest {
             .and_then(|text| Self::parse(&text).map_err(|why| format!("{FILE}: {why}")))?;
         if read.is_program() && !folder.join(&read.run).is_file() {
             return Err(format!(
-                "{FILE}: run: {} is not in the folder of the mod",
+                "{FILE}: run: {} not found in the mod folder",
                 read.run
             ));
         }
@@ -668,47 +662,44 @@ mod tests {
     fn a_problem_names_the_field() {
         let key = |key: Value| with("keys", json!([key]));
         for (written, told) in [
-            (json!([]), "has to be one object"),
+            (json!([]), "must be one object"),
             (json!({"about": "B", "run": "a"}), "name: is missing"),
-            (with("about", json!(3)), "about: has to be a text"),
+            (with("about", json!(3)), "about: must be text"),
             (
                 with("get", json!("http://a.b")),
-                "get: has to start with https://",
+                "get: must start with https://",
             ),
-            (with("homepage", json!("a.b")), "homepage: has to start"),
+            (with("homepage", json!("a.b")), "homepage: must start"),
             (
                 with("platforms", json!(["mac"])),
-                "platforms: “mac” is not one",
+                "platforms: unsupported platform “mac”",
             ),
-            (
-                with("run", json!("../dice.py")),
-                "run: is the name of a file",
-            ),
-            (
-                with("run", json!("C:dice.py")),
-                "run: is the name of a file",
-            ),
+            (with("run", json!("../dice.py")), "run: must be a file name"),
+            (with("run", json!("C:dice.py")), "run: must be a file name"),
             (
                 with("with", json!("C:\\python.exe")),
-                "with: is the name of a program",
+                "with: must be the name of a program",
             ),
             (
                 with("arguments", json!([1])),
-                "arguments: has to be a list of texts",
+                "arguments: must be a list of texts",
             ),
-            (with("starts", json!("later")), "starts: is on or shown"),
-            (with("once", json!("yes")), "once: has to be true or false"),
+            (
+                with("starts", json!("later")),
+                "starts: must be on or shown",
+            ),
+            (with("once", json!("yes")), "once: must be true or false"),
             (
                 with("address", json!("http://localhost:1")),
-                "address: belongs to an app over HTTP",
+                "address: is for HTTP apps",
             ),
             (
                 with("needs", json!(["phone"])),
-                "needs: “phone” has to be in reads or does",
+                "needs: also list “phone” in reads or does",
             ),
             (
                 key(json!({"id": "A b", "title": "A"})),
-                "keys[0].id: “A b” has to be its own",
+                "keys[0].id: “A b” must be unique",
             ),
             (key(json!({"id": "a"})), "keys[0].title: is missing"),
             (
@@ -720,25 +711,25 @@ mod tests {
                     "widgets",
                     json!([{"id": "a", "name": "A"}, {"id": "a", "name": "B"}]),
                 ),
-                "widgets[1].id: “a” has to be its own",
+                "widgets[1].id: “a” must be unique",
             ),
             (
                 with("widgets", json!([{"id": "a", "name": "A", "width": "2"}])),
-                "widgets[0].width: has to be a whole number",
+                "widgets[0].width: must be a whole number",
             ),
             (
                 with(
                     "widgets",
                     json!([{"id": "a", "name": "A", "filters": [{"key": "k", "title": "T", "all": "All", "choices": [["a"]]}]}]),
                 ),
-                "widgets[0].filters[0].choices: has to be a list of pairs",
+                "widgets[0].filters[0].choices: must be a list of pairs",
             ),
             (
                 with(
                     "settings",
                     json!([{"key": "a", "title": "A", "ask": "date"}]),
                 ),
-                "settings[0].ask: is text, secret, switch or lines",
+                "settings[0].ask: must be text, secret, switch or lines",
             ),
             (
                 with("offers", json!({"topics": [{"id": "sessions"}]})),
@@ -746,31 +737,31 @@ mod tests {
             ),
             (
                 with("offers", json!({"acts": [{"id": "a/b", "about": "x"}]})),
-                "offers.acts[0].id: “a/b” has to be its own",
+                "offers.acts[0].id: “a/b” must be unique",
             ),
-            (with("for", json!([])), "for: has to be an object"),
+            (with("for", json!([])), "for: must be an object"),
             (
                 web("address", json!("https://example.com")),
-                "address: has to be http://localhost:",
+                "address: must be http://localhost:",
             ),
             (
                 web("address", json!("http://localhost:80@example.com")),
-                "address: has to be",
+                "address: must be",
             ),
             (web("press", json!("")), "press: is missing"),
             (web("state", json!("")), "state: is missing"),
             (
                 web("widgets", json!([{"id": "a", "name": "A"}])),
-                "widgets: needs run",
+                "widgets: requires run",
             ),
-            (web("starts", json!("shown")), "starts: needs run"),
+            (web("starts", json!("shown")), "starts: requires run"),
             (
                 json!({"name": "A", "about": "B"}),
-                "run, address or for is missing",
+                "specify at least one of run, address or for",
             ),
             (
                 json!({"name": "A", "about": "B", "press": "x", "for": {"x": {}}}),
-                "press: needs run",
+                "press: requires run",
             ),
         ] {
             let problem = Manifest::parse(&written.to_string()).unwrap_err();

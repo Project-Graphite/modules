@@ -23,7 +23,9 @@ pub fn pack(folder: &Path, into: &Path, address: &str) -> Result<Fields, String>
     }
     let one = Manifest::read(&folder)?;
     if numbers(&one.version).is_none() {
-        return Err("mod.json: version: has to be written like 1.2.3 for a catalogue".to_owned());
+        return Err(
+            "mod.json: version: must be a version number like 1.2.3 for a catalogue".to_owned(),
+        );
     }
     fs::create_dir_all(into)
         .map_err(|error| format!("{} cannot be used: {error}", into.display()))?;

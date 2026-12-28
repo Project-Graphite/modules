@@ -381,9 +381,10 @@ fn live(spec: &Spec, limits: &Arc<Limits>, tell: &Tell) -> Result<End, End> {
         let _until_logged = until_logged;
         lines(errors, longest, |line| {
             logs.fetch_add(1, Ordering::Relaxed);
-            let text = line.map_or(Cow::Borrowed("a line that is too long"), |line| {
-                String::from_utf8_lossy(line)
-            });
+            let text = line.map_or(
+                Cow::Borrowed("ignored a line over the size limit"),
+                |line| String::from_utf8_lossy(line),
+            );
             logging(What::Log(text.trim().chars().take(letters).collect()));
         });
     });
@@ -404,12 +405,10 @@ fn live(spec: &Spec, limits: &Arc<Limits>, tell: &Tell) -> Result<End, End> {
                 }
                 Some(Ok(Heard::Nothing)) => {}
                 Some(Err(why)) => {
-                    hearing(What::Log(format!(
-                        "said something that is not a message: {why}"
-                    )));
+                    hearing(What::Log(format!("sent an invalid message: {why}")));
                 }
                 None => {
-                    hearing(What::Log("said a line that is too long".to_owned()));
+                    hearing(What::Log("sent a line over the size limit".to_owned()));
                 }
             }
         });

@@ -10,12 +10,12 @@ const NOTICE: &str = "id mod title text icon open buttons until quiet about away
 
 fn look(value: &Value, at: &str, known: &str, into: &mut Vec<String>) {
     let Value::Object(fields) = value else {
-        into.push(format!("{at} has to be an object, in {{ }}"));
+        into.push(format!("{at} must be an object, in {{ }}"));
         return;
     };
     for name in fields.keys() {
         if !known.split_whitespace().any(|one| one == name) {
-            into.push(format!("{at}.{name} is not a field of the standard"));
+            into.push(format!("{at}.{name} is not a standard field"));
         }
     }
 }
@@ -33,7 +33,7 @@ fn each(
                 does(item, &format!("{at}[{number}]"), into);
             }
         }
-        _ => into.push(format!("{at} has to be a list, in [ ]")),
+        _ => into.push(format!("{at} must be a list, in [ ]")),
     }
 }
 
@@ -47,7 +47,7 @@ fn row(value: &Value, at: &str, into: &mut Vec<String>) {
         .get("here")
         .is_some_and(|here| *here != Value::Bool(true) && !here.is_string())
     {
-        into.push(format!("{at}.here has to be true or the id of another row"));
+        into.push(format!("{at}.here must be true or the id of another row"));
     }
     each(&value["buttons"], &format!("{at}.buttons"), into, button);
     for (name, known) in [("write", WRITE), ("choose", CHOOSE)] {
@@ -94,12 +94,12 @@ mod tests {
         assert_eq!(
             view(&wrong),
             [
-                "view.colour is not a field of the standard",
-                "view.rows[0].titel is not a field of the standard",
-                "view.rows[0].here has to be true or the id of another row",
-                "view.rows[0].buttons[0].click is not a field of the standard",
-                "view.rows[1] has to be an object, in { }",
-                "view.buttons has to be a list, in [ ]",
+                "view.colour is not a standard field",
+                "view.rows[0].titel is not a standard field",
+                "view.rows[0].here must be true or the id of another row",
+                "view.rows[0].buttons[0].click is not a standard field",
+                "view.rows[1] must be an object, in { }",
+                "view.buttons must be a list, in [ ]",
             ]
         );
         assert_eq!(

@@ -80,13 +80,16 @@ fn a_request_is_answered_from_the_page() {
     let small = agents.last("the small widget", "waiting", |view| {
         view["rows"].is_array()
     });
-    assert!(rows(&small).contains(&"3 need you".to_owned()), "{small:#}");
+    assert!(
+        rows(&small).contains(&"3 pending requests".to_owned()),
+        "{small:#}"
+    );
 
     let allow = button(&page, "Allow");
     let other = with(allow.clone(), json!({"session": "s2"}));
     assert_eq!(
         agents.press(other, json!({})),
-        Err("That request or session is gone.".to_owned())
+        Err("Request or session not found.".to_owned())
     );
     beacon.fail(Some("no request 7"));
     assert_eq!(
@@ -186,10 +189,7 @@ fn an_open_conversation_grows_by_itself() {
         "{whole}"
     );
     let read = rows(&view);
-    let end = [
-        "Running tests",
-        "The agent reads it when it finishes this turn",
-    ];
+    let end = ["Running tests", "Agent reads it after this turn"];
     assert_eq!(
         read[1..],
         [
@@ -267,7 +267,7 @@ fn an_open_conversation_grows_by_itself() {
 
     beacon.publish(json!({"sessions": [], "pending": []}));
     let ended = agents.last("the end", "open", |view| {
-        rows(view).contains(&"This session has ended".to_owned())
+        rows(view).contains(&"Session ended".to_owned())
     });
     assert!(rows(&ended).contains(&"me: Fix the build".to_owned()));
 }
@@ -326,7 +326,7 @@ fn an_agent_without_a_record_shows_its_steps() {
     let view = agents.open(json!({"session": "copilot:g1"}));
     assert_eq!(rows(&view), ["agent: Done", "Run tests"]);
     assert_eq!(view["rows"][1]["note"], "1.2s");
-    let about = agents.open(button(&view, "About this session"));
+    let about = agents.open(button(&view, "Session details"));
     let facts = rows(&about);
     assert_eq!(facts[..3], ["State", "Agent", "Folder"]);
     assert_eq!(
@@ -431,7 +431,7 @@ fn with_both_programs_no_session_is_there_twice() {
         Ok(json!("Sent"))
     );
     let stop = json!({"act": "stop", "session": "codex:c1"});
-    assert_eq!(agents.press(stop, json!({})), Ok(json!("Told it to stop")));
+    assert_eq!(agents.press(stop, json!({})), Ok(json!("Stop requested")));
     let show = json!({"act": "show", "session": "antigravity:a1"});
     assert_eq!(
         agents.press(show, json!({})).unwrap()["say"],
@@ -467,12 +467,12 @@ fn with_both_programs_no_session_is_there_twice() {
     let stop = json!({"act": "stop", "session": "antigravity:a1"});
     assert_eq!(
         agents.press(stop, json!({})),
-        Err("It had already stopped.".to_owned())
+        Err("Session already stopped.".to_owned())
     );
     let show = json!({"act": "show", "session": "s1"});
     assert_eq!(
         agents.press(show, json!({})),
-        Err("That request or session is gone.".to_owned())
+        Err("Request or session not found.".to_owned())
     );
     assert!(
         agents
@@ -492,7 +492,7 @@ fn with_both_programs_no_session_is_there_twice() {
     fs::remove_dir_all(&other).unwrap();
     assert_eq!(
         agents.press(start, begin("claude", &other)),
-        Err("That folder is no longer on your PC.".to_owned())
+        Err("Folder no longer on your PC.".to_owned())
     );
     assert_eq!(lattice.asked().len(), count + 1);
     assert_eq!(beacon.asked(), [] as [Value; 0]);
@@ -517,7 +517,7 @@ fn lattice_alone_is_enough() {
     assert!(rows(&talk).contains(&"Reading".to_owned()));
     assert_eq!(
         agents.press(button(&talk, "Stop"), json!({})),
-        Ok(json!("Told it to stop"))
+        Ok(json!("Stop requested"))
     );
     let form = agents.open(json!({"new": true}));
     assert_eq!(form["rows"][0]["head"], "Folder");
@@ -699,7 +699,7 @@ fn a_request_raises_a_notice_and_an_ended_turn_only_when_asked_for() {
     thread::sleep(Duration::from_millis(100));
     beacon.publish(state("error", watched.clone(), json!([])));
     let failed = agents.last("the error", "asking", |notices| {
-        notices[0]["title"] == "Title of s1 stopped on an error"
+        notices[0]["title"] == "Title of s1 stopped with an error"
     });
     assert_eq!(failed[0]["text"], "Out of tokens");
     agents.say(&json!({"t": "settings", "settings": {"finished": false}}));
@@ -805,7 +805,7 @@ fn it_says_plainly_what_is_missing_and_finds_what_comes_later() {
         [json!({"op": "queue_prompt", "session_id": "s2", "text": "Hello"})]
     );
     let gone = agents.press(json!({"act": "say", "session": "s9"}), kept);
-    assert_eq!(gone, Err("That request or session is gone.".to_owned()));
+    assert_eq!(gone, Err("Request or session not found.".to_owned()));
     again.close(true);
     let _newer = stand::Server::open(&desk.root.join("beacon"), "BCC1", Some(2), json!({}));
     agents.last("a newer Beacon", "sessions", problem("newer Beacon"));

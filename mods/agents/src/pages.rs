@@ -188,7 +188,7 @@ pub fn waiting(board: &Board) -> Value {
     }
     let asked = board.requests.len();
     if asked > 1 {
-        rows.push(json!({"id": "more", "title": format!("{asked} need you"), "tone": "accent", "open": {"list": "all"}}));
+        rows.push(json!({"id": "more", "title": format!("{asked} pending requests"), "tone": "accent", "open": {"list": "all"}}));
     }
     rows.extend(
         board
@@ -425,7 +425,7 @@ mod tests {
             [
                 "Needs you",
                 "Needs permission: Bash",
-                "Allow this?",
+                "Allow?",
                 "broken",
                 "Working",
                 "two",
@@ -441,13 +441,7 @@ mod tests {
         let small = waiting(&board);
         assert_eq!(
             titles(&small),
-            [
-                "Needs permission: Bash",
-                "Allow this?",
-                "broken",
-                "two",
-                "one"
-            ]
+            ["Needs permission: Bash", "Allow?", "broken", "two", "one"]
         );
         assert_eq!(small["note"], "2 working");
     }
@@ -566,7 +560,7 @@ mod tests {
         assert!(!short[1]["text"].as_str().unwrap().contains("Step 12"));
         assert_eq!(
             (&short[2]["title"], &short[2]["here"]),
-            (&json!("Read the whole plan"), &short[1]["id"])
+            (&json!("Show full plan"), &short[1]["id"])
         );
         assert_eq!(short[3]["buttons"][0]["title"], "Approve plan");
         let read = asking::text(&board.requests[1]);
