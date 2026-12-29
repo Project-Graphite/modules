@@ -15,6 +15,18 @@ use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 use windows::core::{BOOL, w};
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Screen {
+    pub id: String,
+    pub name: String,
+}
+
+struct Path {
+    source: String,
+    id: String,
+    name: String,
+}
+
 fn wide(text: &[u16]) -> String {
     String::from_utf16_lossy(text.split(|unit| *unit == 0).next().unwrap_or_default())
 }
@@ -46,7 +58,7 @@ fn attached() -> Vec<(HMONITOR, String)> {
         .collect()
 }
 
-fn paths() -> Vec<(String, String)> {
+fn paths() -> Vec<Path> {
     let (mut paths, mut modes) = (0, 0);
     if unsafe { GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut paths, &mut modes) }
         != ERROR_SUCCESS
@@ -99,39 +111,51 @@ fn paths() -> Vec<(String, String)> {
             };
             (unsafe { DisplayConfigGetDeviceInfo(&mut source.header) } == 0
                 && unsafe { DisplayConfigGetDeviceInfo(&mut target.header) } == 0)
-                .then(|| {
-                    (
-                        wide(&source.viewGdiDeviceName),
-                        wide(&target.monitorDevicePath),
-                    )
+                .then(|| Path {
+                    source: wide(&source.viewGdiDeviceName),
+                    id: wide(&target.monitorDevicePath),
+                    name: wide(&target.monitorFriendlyDeviceName),
                 })
         })
         .collect()
 }
 
-fn known() -> impl Iterator<Item = (HMONITOR, String)> {
+fn known() -> impl Iterator<Item = (HMONITOR, Screen)> {
     let paths = paths();
     attached().into_iter().map(move |(monitor, source)| {
-        let id = paths
-            .iter()
-            .find(|path| path.0 == source)
-            .map(|path| path.1.clone());
-        (monitor, id.unwrap_or(source))
+        let path = paths.iter().find(|path| path.source == source);
+        let screen = Screen {
+            name: path.map(|path| path.name.clone()).unwrap_or_default(),
+            id: path.map_or(source, |path| path.id.clone()),
+        };
+        (monitor, screen)
     })
 }
 
+fn main() -> HMONITOR {
+    unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) }
+}
+
+pub fn all() -> Vec<Screen> {
+    let main = main();
+    let mut known = known().collect::<Vec<_>>();
+    known.sort_by_key(|(monitor, _)| *monitor != main);
+    known.into_iter().map(|(_, screen)| screen).collect()
+}
+
 pub fn id(monitor: HMONITOR) -> Option<String> {
-    known().find(|(one, _)| *one == monitor).map(|(_, id)| id)
+    known()
+        .find(|(one, _)| *one == monitor)
+        .map(|(_, screen)| screen.id)
 }
 
 pub fn chosen(screen: &str) -> HMONITOR {
     if screen.is_empty() {
         return unsafe { MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY) };
     }
-    known().find(|(_, id)| id == screen).map_or_else(
-        || unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) },
-        |(monitor, _)| monitor,
-    )
+    known()
+        .find(|(_, one)| one.id == screen)
+        .map_or_else(main, |(monitor, _)| monitor)
 }
 
 pub fn room(monitor: HMONITOR) -> Option<(RECT, f32)> {
@@ -165,5 +189,22 @@ pub fn text_size() -> f32 {
         percent.clamp(100, 225) as f32 / 100.0
     } else {
         1.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_listed_screen_can_be_chosen_and_the_main_one_comes_first() {
+        let screens = all();
+        let chosen = screens.iter().map(|screen| chosen(&screen.id));
+        let chosen = chosen.collect::<Vec<_>>();
+        assert_eq!(chosen.len(), attached().len());
+        assert_eq!(chosen.first(), Some(&main()));
+        for (screen, monitor) in screens.iter().zip(chosen) {
+            assert_eq!(id(monitor).as_ref(), Some(&screen.id));
+        }
     }
 }
