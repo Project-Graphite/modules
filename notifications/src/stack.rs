@@ -543,13 +543,16 @@ impl<'a> Stack<'a> {
     }
 
     fn advance(&mut self, said: Vec<Card>, gone: &[String]) {
+        let before = self.watched.settings.screen.clone();
         let changed = self.watched.look();
+        let screen = &self.watched.settings.screen;
+        let moves = changed && (!screen.is_empty() || *screen != before);
         for shown in &mut self.cards {
             if !shown.card.tag.is_empty() && gone.contains(&shown.card.tag) {
                 shown.leave();
             }
-            if changed && !shown.leaving && !self.watched.settings.screen.is_empty() {
-                shown.monitor = screens::chosen(&self.watched.settings.screen);
+            if moves && !shown.leaving {
+                shown.monitor = screens::chosen(screen);
                 shown.keep(SCREEN, shown.monitor.0 as isize);
             }
         }

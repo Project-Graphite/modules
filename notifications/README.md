@@ -42,7 +42,7 @@ Settings that a version doesn't know are kept. No app removes the file when it i
 ## Use it from Rust
 
 ```toml
-graphite-notifications = { git = "https://github.com/Project-Graphite/modules", tag = "notifications/v0.3.0" }
+graphite-notifications = { git = "https://github.com/Project-Graphite/modules", tag = "notifications/v0.4.0" }
 ```
 
 ```rust
@@ -66,6 +66,8 @@ dismiss("request 7");
 ```
 
 `start` is called once. The events arrive on the module's own thread. A card with the tag of one that already shows takes its place.
+
+`screens()` lists the connected screens, the main one first, with the `id` that goes into `Settings::screen` and the name of the monitor.
 
 ## Use it from another language
 
