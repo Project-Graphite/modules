@@ -1,12 +1,14 @@
 #![cfg(windows)]
 
 mod attention;
+mod colours;
 mod ffi;
 mod picture;
 mod screens;
 mod settings;
 mod stack;
 
+pub use colours::Colours;
 pub use screens::{Screen, all as screens};
 pub use settings::{Change, Place, Settings};
 

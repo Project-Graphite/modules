@@ -1,4 +1,4 @@
-use crate::{Card, Tone};
+use crate::{Card, Colours, Tone};
 use std::path::Path;
 use windows::Win32::Foundation::{D2DERR_RECREATE_TARGET, GENERIC_READ, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Direct2D::Common::{
@@ -33,14 +33,7 @@ use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON, PrivateExtract
 use windows::core::{HSTRING, Interface, Result, w};
 use windows_numerics::{Matrix3x2, Vector2};
 
-pub const SURFACE: u32 = 0x24242a;
-pub const INK: u32 = 0xd0d0d6;
-pub const FIELD: u32 = 0x1a1a1e;
 pub const WRITING: f32 = 14.0;
-const OUTLINE: u32 = 0x45454e;
-const MUTED: u32 = 0xa6a6b0;
-const RAISED: u32 = 0x33333a;
-const POINTED: u32 = 0x45454e;
 const PADDING: f32 = 14.0;
 const ICON: f32 = 36.0;
 const BESIDE: f32 = 12.0;
@@ -58,12 +51,12 @@ pub enum Part {
 }
 
 impl Tone {
-    fn look(self) -> (&'static str, u32) {
+    fn look(self, colours: &Colours) -> (&'static str, u32) {
         match self {
-            Self::Done => ("\u{e73e}", 0x46b97a),
-            Self::Problem => ("\u{e7ba}", 0xd7a54a),
-            Self::News => ("\u{ea8f}", INK),
-            Self::Asks => ("\u{e897}", 0xd7a54a),
+            Self::Done => ("\u{e73e}", colours.done),
+            Self::Problem => ("\u{e7ba}", colours.warning),
+            Self::News => ("\u{ea8f}", colours.ink),
+            Self::Asks => ("\u{e897}", colours.warning),
         }
     }
 }
@@ -75,6 +68,7 @@ pub struct Painter {
 }
 
 pub struct Look {
+    pub colours: Colours,
     pub scale: f32,
     pub pointed: Option<Part>,
     pub replying: Option<usize>,
@@ -519,6 +513,7 @@ impl Painter {
             })
             .collect::<Vec<_>>();
 
+        let colours = &look.colours;
         unsafe {
             let target = self
                 .drawing
@@ -542,15 +537,15 @@ impl Painter {
             )?;
             let target = target.cast::<ID2D1RenderTarget>()?;
             let brush = Brush {
-                ink: target.CreateSolidColorBrush(&colour(INK, 1.0), None)?,
+                ink: target.CreateSolidColorBrush(&colour(colours.ink, 1.0), None)?,
                 target: &target,
             };
             target.BeginDraw();
             target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             target.Clear(None);
             let shell = rounded(whole, px(12.0));
-            brush.fill(&shell, SURFACE, 1.0);
-            brush.line(shell, OUTLINE, scale.round().max(1.0));
+            brush.fill(&shell, colours.surface, 1.0);
+            brush.line(shell, colours.outline, scale.round().max(1.0));
 
             let at = area(padding, padding, side, side);
             let shown = card
@@ -559,7 +554,7 @@ impl Painter {
                 .and_then(|file| self.image(file, side as u32).ok())
                 .is_some_and(|image| brush.picture(&image, &rounded(at, px(8.0))).is_ok());
             if !shown {
-                let (sign, hue) = card.tone.look();
+                let (sign, hue) = card.tone.look(colours);
                 brush.fill(&rounded(at, side / 2.0), hue, 0.16);
                 brush.middle(&written(sign, &SIGN)?, at, hue)?;
             }
@@ -579,42 +574,42 @@ impl Painter {
                 );
                 brush.picture(&source?, &rounded(at, 0.0))?;
             }
-            brush.write(&name, start + mark, top, MUTED);
+            brush.write(&name, start + mark, top, colours.muted);
             top += name.high + px(2.0);
-            brush.write(&title, start, top, INK);
+            brush.write(&title, start, top, colours.ink);
             brush.write(
                 &body,
                 start,
                 top + title.high,
                 if card.title.trim().is_empty() {
-                    INK
+                    colours.ink
                 } else {
-                    MUTED
+                    colours.muted
                 },
             );
 
             if let Some(at) = cross {
                 if look.pointed == Some(Part::Close) {
-                    brush.fill(&rounded(at, px(8.0)), POINTED, 1.0);
+                    brush.fill(&rounded(at, px(8.0)), colours.pointed, 1.0);
                 }
-                brush.middle(&written("\u{e8bb}", &CROSS)?, at, MUTED)?;
+                brush.middle(&written("\u{e8bb}", &CROSS)?, at, colours.muted)?;
             }
             for (at, row) in &placed {
                 let shape = rounded(*at, px(8.0));
                 let fill = match row.part {
-                    Part::Field => FIELD,
-                    part if look.pointed == Some(part) => POINTED,
-                    _ => RAISED,
+                    Part::Field => colours.field,
+                    part if look.pointed == Some(part) => colours.pointed,
+                    _ => colours.raised,
                 };
                 brush.fill(&shape, fill, 1.0);
-                brush.line(shape, OUTLINE, scale.round().max(1.0));
+                brush.line(shape, colours.outline, scale.round().max(1.0));
                 match (&row.text, row.part) {
                     (Some(text), Part::Choice(_)) => {
                         let top = at.top + (at.bottom - at.top - text.high) / 2.0;
                         text.layout.SetMaxWidth(at.right - at.left - px(24.0))?;
-                        brush.write(text, at.left + px(12.0), top.round(), INK);
+                        brush.write(text, at.left + px(12.0), top.round(), colours.ink);
                     }
-                    (Some(text), _) => brush.middle(text, *at, INK)?,
+                    (Some(text), _) => brush.middle(text, *at, colours.ink)?,
                     (None, _) => {}
                 }
             }
@@ -640,6 +635,7 @@ mod tests {
 
     fn look(scale: f32) -> Look {
         Look {
+            colours: Colours::default(),
             scale,
             pointed: None,
             replying: None,
@@ -689,6 +685,23 @@ mod tests {
         assert_eq!(at(0, 0), 0);
         assert_eq!(at(one.size.cx - 6, one.size.cy / 2), 0x2a2424);
         assert!(one.parts.is_empty());
+    }
+
+    #[test]
+    fn a_card_wears_the_colours_it_is_given() {
+        let colours = Colours {
+            surface: 0xf4f1ea,
+            ..Colours::default()
+        };
+        let look = Look {
+            colours,
+            ..look(1.0)
+        };
+        let light = painter()
+            .paint("Slate", &said("Recording saved", ""), &look)
+            .unwrap();
+        let at = |x, y| unsafe { GetPixel(light.canvas, x, y).0 };
+        assert_eq!(at(light.size.cx - 6, light.size.cy / 2), 0xeaf1f4);
     }
 
     #[test]

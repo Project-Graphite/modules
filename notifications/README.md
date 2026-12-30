@@ -12,6 +12,7 @@ Lattice, Beacon, Duet and Slate share the same notification cards on Windows. Me
 - Never moves a card while the pointer is on the stack, and ignores a click on a button that has only just appeared or moved, so a new card can't take a click meant for another.
 - Waits while the PC is locked or its screen is off, and during a presentation. An urgent card, such as an incoming call, doesn't wait for a presentation.
 - Shows in Do Not Disturb, so you can leave that on to silence Windows' own notifications.
+- Takes its colours from the app that shows it, so a card follows the app's theme. A change shows at once, also on cards that are open. Without colours of its own, a card is dark grey.
 - Follows the text size and the animation setting in Windows, and tells screen readers about each card.
 - Starts the notification thread with the first card and stops it after the last card closes.
 
@@ -67,6 +68,12 @@ dismiss("request 7");
 
 `start` is called once. The events arrive on the module's own thread. A card with the tag of one that already shows takes its place.
 
+To give the cards the colours of the app, call this at the start and after each change of theme. Each colour is written as `0xRRGGBB`, and what is left out keeps the usual colour:
+
+```rust
+Colours { surface: 0xf4f1ea, ink: 0x2a2a2e, ..Colours::default() }.wear();
+```
+
 `screens()` lists the connected screens, the main one first, with the `id` that goes into `Settings::screen` and the name of the monitor.
 
 ## Use it from another language
@@ -78,6 +85,7 @@ Each [release](https://github.com/Project-Graphite/modules/releases) has `graphi
 | `graphite_notifications_start(app, heard)` | Names the app and sets the function that hears events |
 | `graphite_notifications_show(card)` | Shows a card written as JSON with the field names above |
 | `graphite_notifications_dismiss(tag)` | Takes a card back |
+| `graphite_notifications_wear(colours)` | Sets the colours of the app's cards, written as JSON numbers: `surface`, `ink`, `muted`, `outline`, `raised`, `pointed`, `field`, `done` and `warning` |
 | `graphite_notifications_example()` | Shows a card to look at and drag |
 | `graphite_notifications_settings(into, room)` | Copies the settings as JSON and returns their length |
 | `graphite_notifications_change(change)` | Saves a new `place`, `seconds` or `games` written as JSON, and leaves the rest as it is |

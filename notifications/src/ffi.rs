@@ -1,4 +1,4 @@
-use crate::{Card, Change, Event, Settings, dismiss, example, show, start};
+use crate::{Card, Change, Colours, Event, Settings, dismiss, example, show, start};
 use std::ffi::{CStr, c_char};
 use windows::core::PCWSTR;
 
@@ -58,6 +58,14 @@ extern "system" fn graphite_notifications_dismiss(tag: *const c_char) {
     if let Some(tag) = text(tag) {
         dismiss(tag);
     }
+}
+
+#[unsafe(no_mangle)]
+extern "system" fn graphite_notifications_wear(colours: *const c_char) -> bool {
+    text(colours)
+        .and_then(|colours| serde_json::from_str::<Colours>(colours).ok())
+        .map(Colours::wear)
+        .is_some()
 }
 
 #[unsafe(no_mangle)]
