@@ -1,7 +1,7 @@
 use crate::attention::{Attention, quiet};
-use crate::picture::{FIELD, INK, Look, Painter, Part, Picture, WRITING};
+use crate::picture::{Look, Painter, Part, Picture, WRITING};
 use crate::settings::{Place, Settings, Watched};
-use crate::{App, Card, Event, Tone, queue, screens};
+use crate::{App, Card, Colours, Event, Tone, queue, screens};
 use std::mem::take;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -12,8 +12,8 @@ use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION, CLIP_DEFAULT_PRECIS, CreateFontW, DC_BRUSH,
     DEFAULT_CHARSET, DEFAULT_QUALITY, DeleteObject, GetStockObject, HDC, HFONT, HMONITOR,
-    MONITOR_DEFAULTTONEAREST, MonitorFromWindow, OUT_DEFAULT_PRECIS, SetBkColor, SetDCBrushColor,
-    SetTextColor,
+    InvalidateRect, MONITOR_DEFAULTTONEAREST, MonitorFromWindow, OUT_DEFAULT_PRECIS, SetBkColor,
+    SetDCBrushColor, SetTextColor,
 };
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -406,6 +406,7 @@ pub struct Stack<'a> {
     painter: Painter,
     attention: Attention,
     watched: Watched,
+    colours: Colours,
     cards: Vec<Shown>,
     before: Instant,
     pointer: (POINT, Instant),
@@ -442,9 +443,10 @@ unsafe extern "system" fn procedure(
         if message == WM_CTLCOLOREDIT {
             let canvas = HDC(wparam.0 as *mut _);
             let colour = |hex: u32| COLORREF(hex.swap_bytes() >> 8);
-            SetTextColor(canvas, colour(INK));
-            SetBkColor(canvas, colour(FIELD));
-            SetDCBrushColor(canvas, colour(FIELD));
+            let colours = Colours::chosen();
+            SetTextColor(canvas, colour(colours.ink));
+            SetBkColor(canvas, colour(colours.field));
+            SetDCBrushColor(canvas, colour(colours.field));
             return LRESULT(GetStockObject(DC_BRUSH).0 as isize);
         }
         DefWindowProcW(window, message, wparam, lparam)
@@ -469,6 +471,7 @@ impl<'a> Stack<'a> {
             painter: Painter::new()?,
             attention: Attention::new(),
             watched,
+            colours: Colours::chosen(),
             cards: Vec::new(),
             before: Instant::now(),
             pointer: (POINT::default(), Instant::now()),
@@ -503,6 +506,7 @@ impl<'a> Stack<'a> {
             };
             (said, gone)
         };
+        self.wear(Colours::chosen());
         self.advance(said, &gone);
         if self.cards.is_empty() {
             thread::sleep(HELD);
@@ -593,6 +597,7 @@ impl<'a> Stack<'a> {
             &self.app.name,
             &card,
             &Look {
+                colours: self.colours,
                 scale,
                 pointed: None,
                 replying: None,
@@ -644,12 +649,28 @@ impl<'a> Stack<'a> {
         Ok(())
     }
 
+    fn wear(&mut self, colours: Colours) {
+        if self.colours == colours {
+            return;
+        }
+        self.colours = colours;
+        for index in 0..self.cards.len() {
+            if let Err(error) = self.repaint(index) {
+                failed(self.app, &error);
+            }
+            if let Some(reply) = &self.cards[index].reply {
+                let _ = unsafe { InvalidateRect(Some(reply.edit), None, true) };
+            }
+        }
+    }
+
     fn repaint(&mut self, index: usize) -> Result<()> {
         let shown = &mut self.cards[index];
         shown.picture = self.painter.paint(
             &self.app.name,
             &shown.card,
             &Look {
+                colours: self.colours,
                 scale: shown.scale,
                 pointed: shown.pointed,
                 replying: shown.reply.as_ref().map(|reply| reply.button),
@@ -978,6 +999,7 @@ mod tests {
     use crate::Button;
     use std::sync::{Arc, Mutex, MutexGuard};
     use windows::Win32::Foundation::GENERIC_ALL;
+    use windows::Win32::Graphics::Gdi::GetPixel;
     use windows::Win32::System::StationsAndDesktops::{
         CreateDesktopW, DESKTOP_CONTROL_FLAGS, SetThreadDesktop,
     };
@@ -1303,6 +1325,28 @@ mod tests {
                 tag: "8".to_owned()
             }]
         );
+    }
+
+    #[test]
+    fn a_card_that_shows_changes_with_the_theme_and_keeps_its_place() {
+        let _turn = hidden_desktop();
+        let (app, _) = app("Lattice");
+        let mut stack = Stack::new(&app).unwrap();
+        stack.add(card("1", &["Allow"])).unwrap();
+        rest(&mut [&mut stack]);
+        let look = |stack: &Stack| {
+            let picture = &stack.cards[0].picture;
+            let inside = unsafe { GetPixel(picture.canvas, picture.size.cx / 2, 4).0 };
+            (inside, place(&stack.cards[0]))
+        };
+        let (dark, stood) = look(&stack);
+        for (surface, inside) in [(0xf4f1ea, 0xeaf1f4), (Colours::default().surface, dark)] {
+            stack.wear(Colours {
+                surface,
+                ..Colours::default()
+            });
+            assert_eq!(look(&stack), (inside, stood));
+        }
     }
 
     #[test]
